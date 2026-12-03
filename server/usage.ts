@@ -8,7 +8,7 @@
 // I message sono solo inglese tecnico di ripiego per i log.
 import { execFile } from "node:child_process";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { z } from "zod";
 import type {
   ProviderProblem,
@@ -110,7 +110,7 @@ function runPaseoUsage(refresh: boolean, candidates: string[] = PASEO_CANDIDATES
       {
         timeout: COMMAND_TIMEOUT_MS,
         maxBuffer: MAX_OUTPUT_BYTES,
-        env: { ...process.env, PATH: [process.env.PATH ?? "", ...EXTRA_PATH].join(":") },
+        env: { ...process.env, PATH: [process.env.PATH ?? "", ...EXTRA_PATH].join(delimiter) },
       },
       (error, stdout) => {
         if (!error) {

@@ -32,3 +32,5 @@ Plugin Paseo (id runtime `usage-pace`) che mostra il consumo dei provider AI (Cl
 
 ## Stato (15 novembre 2026)
 Plugin installato sul daemon del Mac con id usage-pace, `running`. Preparato per il registro pubblico (id usage-pace, prima ritmo-consumo). Non ancora inviato al registro: la decisione spetta all'utente. Resa grafica verificata solo da screenshot dell'utente, non da prove automatiche.
+
+- Portabilità (3 dicembre 2026): il plugin non contiene percorsi fissi. Cerca gli eseguibili nel PATH e, come ripiego, in ~/.local/bin, /opt/homebrew/bin e /usr/local/bin. Su Windows usa il separatore di PATH del sistema.
