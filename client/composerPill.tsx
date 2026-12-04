@@ -1,25 +1,66 @@
 import type {
   PluginButton,
-  PluginButtonContentProps,
+  PluginButtonIconProps,
   PluginButtonRegistration,
   PluginClientContext,
 } from "@getpaseo/plugin/client";
+import { useTranslation } from "@getpaseo/plugin/client";
+import { Icon, Modal } from "@getpaseo/plugin/client/ui";
 import type { PluginText } from "@getpaseo/plugin";
+import { useSyncExternalStore } from "react";
 import { ritmoConfigGetRpc, ritmoUsageRpc } from "../shared/contract";
 import { messages } from "./i18n";
 import { RitmoView } from "./RitmoView";
 import { pickFooterWindow, windowTag } from "./useRitmo";
 
 // Pillola sopra il box della chat di ogni agente: "63% 5h" (rimanente della finestra scelta
-// nella schermata, la stessa della riga in fondo alla sidebar). Al tocco apre la vista
-// completa in un popover, che sui telefoni Paseo mostra come bottom sheet.
+// nella schermata, la stessa della riga in fondo alla sidebar). Al tocco apre la vista completa
+// in un Modal, che sui telefoni Paseo mostra come bottom sheet.
 // Pillole imperative (addComposerPill) perché l'app 0.18.2 non ha addComposerPillItem:
 // una registrazione per agente, seguendo l'elenco agenti come l'esempio local-plugin.
+// Il comportamento è "action", non "popover": l'app disegna una freccetta su ogni pillola
+// popover o menu, e l'utente non la vuole. Il Modal lo monta il componente icona della pillola
+// (l'unico pezzo di React dentro la pillola) e si apre con lo store qui sotto.
 const REFRESH_MS = 60_000;
 const PILL_ID = "usage-left";
 
-function UsageSheet({ theme, layout }: PluginButtonContentProps) {
-  return <RitmoView theme={theme} layout={layout} embedded />;
+type PillState = { iconSvg: string | null; openAgentId: string | null };
+let state: PillState = { iconSvg: null, openAgentId: null };
+const listeners = new Set<() => void>();
+function setState(patch: Partial<PillState>) {
+  state = { ...state, ...patch };
+  for (const listener of listeners) listener();
+}
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+const getState = () => state;
+
+function PillIcon(props: PluginButtonIconProps) {
+  const { t } = useTranslation(messages);
+  const { iconSvg, openAgentId } = useSyncExternalStore(subscribe, getState, getState);
+  const agentId = props.context === "agent" ? props.agentId : null;
+  return (
+    <>
+      {iconSvg ? (
+        <Icon icon={{ svg: iconSvg }} size={props.size} color={props.color} />
+      ) : (
+        <Icon name="Gauge" size={props.size} color={props.color} />
+      )}
+      <Modal
+        title={t("screen.title")}
+        open={agentId !== null && openAgentId === agentId}
+        onOpenChange={(open) => {
+          if (!open) setState({ openAgentId: null });
+        }}
+      >
+        <Modal.Content>
+          <RitmoView theme={props.theme} layout={props.layout} embedded />
+        </Modal.Content>
+      </Modal>
+    </>
+  );
 }
 
 export function contributeComposerPill(client: PluginClientContext): () => void {
@@ -30,21 +71,17 @@ export function contributeComposerPill(client: PluginClientContext): () => void 
   const lifetime = new AbortController();
   let stopped = false;
   let label: PluginText = "…";
-  let icon: PluginButton<PluginText>["icon"] = "Gauge";
-
-  const button = (): PluginButton<PluginText> => ({
-    title: messages.message("footer.title"),
-    icon,
-    label,
-    behavior: { kind: "popover", Content: UsageSheet },
-  });
 
   const register = (agent: { id: string; workspaceId?: string | null }) => {
     if (stopped || !agent.workspaceId || pills.has(agent.id)) return;
-    pills.set(
-      agent.id,
-      client.addComposerPill({ id: PILL_ID, workspaceId: agent.workspaceId, agentId: agent.id, button: button() }),
-    );
+    const agentId = agent.id;
+    const button: PluginButton<PluginText> = {
+      title: messages.message("footer.title"),
+      icon: PillIcon,
+      label,
+      behavior: { kind: "action", onPress: () => setState({ openAgentId: agentId }) },
+    };
+    pills.set(agentId, client.addComposerPill({ id: PILL_ID, workspaceId: agent.workspaceId, agentId, button }));
   };
   const unregister = (agentId: string) => {
     pills.get(agentId)?.remove();
@@ -59,14 +96,17 @@ export function contributeComposerPill(client: PluginClientContext): () => void 
       ]);
       const choice = pickFooterWindow(usage.providers, config.config);
       const remaining = choice?.window.remainingPct ?? null;
-      label = choice && remaining !== null ? `${Math.round(remaining)}% ${windowTag(choice.window)}` : messages.message("common.noData");
-      icon = choice?.provider.iconSvg ? { svg: choice.provider.iconSvg } : "Gauge";
+      label =
+        choice && remaining !== null
+          ? `${Math.round(remaining)}% ${windowTag(choice.window)}`
+          : messages.message("common.noData");
+      setState({ iconSvg: choice?.provider.iconSvg ?? null });
     } catch {
       // Lettura fallita: resta l'ultima etichetta buona, si riprova al giro dopo.
       return;
     }
     if (stopped) return;
-    for (const pill of pills.values()) pill.update({ label, icon });
+    for (const pill of pills.values()) pill.update({ label });
   };
 
   void refresh();
@@ -100,5 +140,6 @@ export function contributeComposerPill(client: PluginClientContext): () => void 
     lifetime.abort();
     for (const pill of pills.values()) pill.remove();
     pills.clear();
+    setState({ openAgentId: null });
   };
 }
