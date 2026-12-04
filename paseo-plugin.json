@@ -9,7 +9,7 @@
     "assets/usage-pace-footer-clock.png"
   ],
   "requirements": {
-    "paseo": ">=0.13.0"
+    "paseo": ">=0.18.2"
   },
   "translations": {
     "it": { "name": "Ritmo consumo", "description": "Un misuratore di consumo migliore: barre del rimanente per ogni provider con il segno del ritmo, conto alla rovescia del rinnovo e una schermata completa dell'uso." },

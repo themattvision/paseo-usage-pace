@@ -320,7 +320,7 @@ function Notice({ title, text, theme, action }: { title: string; text: string; t
   );
 }
 
-export function RitmoView({ theme, layout }: Props) {
+export function RitmoView({ theme, layout, embedded = false }: Props & { embedded?: boolean }) {
   const { t } = useTranslation(messages);
   const usage = useRitmoUsage();
   const { refresh, refreshing } = useRitmoRefresh();
@@ -438,6 +438,9 @@ export function RitmoView({ theme, layout }: Props) {
       />
     );
   }
+
+  // Dentro il popover della pillola Paseo gestisce scorrimento e margini: niente ScrollView.
+  if (embedded) return <View style={{ gap: 24 }}>{body}</View>;
 
   return (
     <ScrollView

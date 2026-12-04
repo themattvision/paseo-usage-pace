@@ -2,6 +2,7 @@ import type { PluginClientContext } from "@getpaseo/plugin/client";
 import { RitmoView } from "./client/RitmoView";
 import { RitmoFooterItem } from "./client/RitmoFooterItem";
 import { messages } from "./client/i18n";
+import { contributeComposerPill } from "./client/composerPill";
 
 // I titoli sono messaggi tradotti (PluginText): l'app li mostra nella lingua corrente.
 export default function contribute(client: PluginClientContext) {
@@ -20,5 +21,5 @@ export default function contribute(client: PluginClientContext) {
       openScreen({ screenId: "ritmo" });
     },
   });
-  return () => {};
+  return contributeComposerPill(client);
 }
