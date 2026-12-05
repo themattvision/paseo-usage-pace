@@ -46,17 +46,17 @@ function ProviderIcon({ svg, size, color }: { svg: string | null; size: number; 
 }
 
 /**
- * Icona della pillola. Sul web colora tutta la pillola (client/web.ts) e l'icona resta il solo logo,
- * scuro sul fondo colorato. Dove non si puo' (telefoni nativi) il mesh sta nel tondino.
+ * Icona della pillola. Sul web vela di colore tutta la pillola (client/web.ts) e l'icona resta il solo
+ * logo, del colore del testo. Dove non si puo' (telefoni nativi) il mesh sta nel tondino.
  */
-function PaceIcon({ color, iconSvg, size, fallback }: { color: string | null; iconSvg: string | null; size: number; fallback: string }) {
+function PaceIcon({ color, iconSvg, size, fallback, text }: { color: string | null; iconSvg: string | null; size: number; fallback: string; text: string }) {
   const anchor = useRef<View>(null);
   const [painted, setPainted] = useState(false);
   useLayoutEffect(() => {
-    const undo = color ? paintPill(anchor.current, meshColors(color)) : null;
+    const undo = color ? paintPill(anchor.current, meshColors(color), text) : null;
     setPainted(undo !== null);
     return () => undo?.();
-  }, [color]);
+  }, [color, text]);
   return (
     <View ref={anchor}>
       {color && !painted ? (
@@ -64,7 +64,7 @@ function PaceIcon({ color, iconSvg, size, fallback }: { color: string | null; ic
           <ProviderIcon svg={iconSvg} size={10} color="#14141a" />
         </MeshOrb>
       ) : (
-        <ProviderIcon svg={iconSvg} size={size} color={painted ? "#0c0c10" : fallback} />
+        <ProviderIcon svg={iconSvg} size={size} color={painted ? text : fallback} />
       )}
     </View>
   );
@@ -76,7 +76,7 @@ function PillIcon(props: PluginButtonIconProps) {
   const agentId = props.context === "agent" ? props.agentId : null;
   return (
     <>
-      <PaceIcon color={color} iconSvg={iconSvg} size={props.size} fallback={props.color} />
+      <PaceIcon color={color} iconSvg={iconSvg} size={props.size} fallback={props.color} text={props.theme.colors.foreground} />
       <Modal
         title={t("screen.title")}
         open={agentId !== null && openAgentId === agentId}

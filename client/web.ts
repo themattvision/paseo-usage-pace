@@ -31,9 +31,9 @@ const MESH = "usage-pace-mesh";
 
 // Tre macchie con durate diverse (7, 9 e 11 secondi): il disegno non si ripete mai uguale.
 const CSS = `
-[${ATTR}]{position:relative;isolation:isolate;overflow:hidden;border-color:transparent!important}
-[${ATTR}]>:not(.${MESH}),[${ATTR}]>:not(.${MESH}) *{color:#0c0c10!important;font-weight:600}
-.${MESH}{position:absolute;inset:-1px;z-index:-1;overflow:hidden;border-radius:inherit;pointer-events:none;background:var(--c0)}
+[${ATTR}]{position:relative;isolation:isolate;overflow:hidden}
+[${ATTR}]>:not(.${MESH}),[${ATTR}]>:not(.${MESH}) *{color:var(--usage-pace-text)!important}
+.${MESH}{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;pointer-events:none;background:var(--c0);opacity:.3;filter:saturate(.75)}
 .${MESH}>i{position:absolute;width:70%;height:170%;border-radius:50%;filter:blur(7px);will-change:transform}
 .${MESH}>i:nth-child(1){background:var(--c1);left:-20%;top:-90%;animation:usage-pace-a 7s ease-in-out infinite alternate}
 .${MESH}>i:nth-child(2){background:var(--c2);left:45%;top:10%;animation:usage-pace-b 9s ease-in-out infinite alternate}
@@ -44,8 +44,15 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.${MESH}>i{animation:none}}
 `;
 
-/** Dipinge la pillola che contiene `node`. Ritorna la pulizia, oppure null se non e' possibile. */
-export function paintPill(node: unknown, colors: readonly [string, string, string]): (() => void) | null {
+/**
+ * Dipinge la pillola che contiene `node`, in velatura sul fondo dell'app (non a colore pieno),
+ * con il testo del colore del tema. Ritorna la pulizia, oppure null se non e' possibile.
+ */
+export function paintPill(
+  node: unknown,
+  colors: readonly [string, string, string],
+  textColor: string,
+): (() => void) | null {
   if (Platform.OS !== "web") return null;
   const doc = (globalThis as unknown as { document?: DomDocument }).document;
   const element = node as DomElement | null;
@@ -66,6 +73,7 @@ export function paintPill(node: unknown, colors: readonly [string, string, strin
   // --c0 e' il fondo, le altre tre le macchie (il fondo torna anche come terza macchia).
   [colors[0], colors[1], colors[2], colors[0]].forEach((color, index) => mesh.style.setProperty(`--c${index}`, color));
   for (let i = 0; i < 3; i += 1) mesh.appendChild(doc.createElement("i"));
+  pill.style.setProperty("--usage-pace-text", textColor);
   pill.setAttribute(ATTR, "");
   pill.prepend(mesh);
 
