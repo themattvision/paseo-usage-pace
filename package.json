@@ -23,7 +23,8 @@
     "assets/"
   ],
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test shared/pace.test.ts"
   },
   "devDependencies": {
     "@getpaseo/client": "0.18.2",

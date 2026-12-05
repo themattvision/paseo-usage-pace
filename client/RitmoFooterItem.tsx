@@ -111,7 +111,6 @@ function RitmoFooterItem({ theme, openScreen }: PluginSidebarItemProps) {
         <PaceBar
           usedPct={used ?? 0}
           elapsedPct={pace?.elapsedPct ?? null}
-          tone={pace?.tone ?? null}
           theme={theme}
         />
       </Pressable>

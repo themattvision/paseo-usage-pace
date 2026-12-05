@@ -40,7 +40,7 @@ export const messages = defineTranslations({
         pinShow: "Show {{label}} in the bottom bar",
       },
       explain: {
-        bar: "The bar starts full and empties as you use. The tick mark is where the bar should be at this point in the window if you used evenly. If the bar is past the tick mark you are ahead; if it runs out before the tick mark, the orange or red part is the excess use.",
+        bar: "The bar starts full and empties as you use. The tick mark is where the bar should be at this point in the window if you used evenly. Green means you have margin, yellow means you are close to the tick mark, red means you are below it; the faded part is what is missing.",
         pin: "Tap a window's pin to show it in the bottom bar of the sidebar.",
         pinNow: "Tap a window's pin to show it in the bottom bar of the sidebar (now: {{provider}} {{window}}).",
       },
@@ -105,7 +105,7 @@ export const messages = defineTranslations({
         pinShow: "Mostra {{label}} nella barra in fondo",
       },
       explain: {
-        bar: "La barra parte piena e si svuota man mano che consumi. La lineetta è dove dovrebbe arrivare la barra, a questo punto del tempo, se consumassi in modo uniforme. Se la barra supera la lineetta sei in vantaggio; se finisce prima, il tratto arancione o rosso è il consumo di troppo.",
+        bar: "La barra parte piena e si svuota man mano che consumi. La lineetta è dove dovrebbe arrivare la barra, a questo punto del tempo, se consumassi in modo uniforme. Verde: hai margine. Giallo: sei vicino alla lineetta. Rosso: sei sotto, e il tratto sbiadito è quello che ti manca.",
         pin: "Tocca il segnaposto di una finestra per mostrarla nella barra in fondo alla sidebar.",
         pinNow: "Tocca il segnaposto di una finestra per mostrarla nella barra in fondo alla sidebar (ora: {{provider}} {{window}}).",
       },
@@ -170,7 +170,7 @@ export const messages = defineTranslations({
         pinShow: "Mostrar {{label}} en la barra de abajo",
       },
       explain: {
-        bar: "La barra empieza llena y se vacía según consumes. La marca es donde debería estar la barra en este punto de la ventana si consumieras de forma uniforme. Si la barra supera la marca vas por delante; si se acaba antes de la marca, la parte naranja o roja es el consumo de más.",
+        bar: "La barra empieza llena y se vacía según consumes. La marca es donde debería estar la barra en este punto de la ventana si consumieras de forma uniforme. Verde: tienes margen. Amarillo: estás cerca de la marca. Rojo: estás por debajo, y la parte atenuada es lo que falta.",
         pin: "Toca el marcador de una ventana para mostrarla en la barra de abajo de la barra lateral.",
         pinNow: "Toca el marcador de una ventana para mostrarla en la barra de abajo de la barra lateral (ahora: {{provider}} {{window}}).",
       },
@@ -235,7 +235,7 @@ export const messages = defineTranslations({
         pinShow: "Afficher {{label}} dans la barre du bas",
       },
       explain: {
-        bar: "La barre part pleine et se vide à mesure que tu consommes. Le repère indique où devrait se trouver la barre à ce moment de la fenêtre si tu consommais de façon régulière. Si la barre dépasse le repère, tu es en avance ; si elle se termine avant, la partie orange ou rouge est la consommation en trop.",
+        bar: "La barre part pleine et se vide à mesure que tu consommes. Le repère indique où devrait se trouver la barre à ce moment de la fenêtre si tu consommais de façon régulière. Vert : tu as de la marge. Jaune : tu es proche du repère. Rouge : tu es en dessous, et la partie atténuée est ce qui manque.",
         pin: "Touche l'épingle d'une fenêtre pour l'afficher dans la barre du bas de la barre latérale.",
         pinNow: "Touche l'épingle d'une fenêtre pour l'afficher dans la barre du bas de la barre latérale (actuellement : {{provider}} {{window}}).",
       },
@@ -300,7 +300,7 @@ export const messages = defineTranslations({
         pinShow: "{{label}} in der Leiste unten anzeigen",
       },
       explain: {
-        bar: "Die Leiste beginnt voll und leert sich mit dem Verbrauch. Der Strich zeigt, wo die Leiste an diesem Punkt des Zeitraums stehen sollte, wenn du gleichmäßig verbrauchen würdest. Liegt die Leiste rechts vom Strich, bist du voraus; endet sie vor dem Strich, ist der orange oder rote Teil der Mehrverbrauch.",
+        bar: "Die Leiste beginnt voll und leert sich mit dem Verbrauch. Der Strich zeigt, wo die Leiste an diesem Punkt des Zeitraums stehen sollte, wenn du gleichmäßig verbrauchen würdest. Grün: du hast Spielraum. Gelb: du bist nah am Strich. Rot: du liegst darunter, der blasse Teil ist das, was fehlt.",
         pin: "Tippe auf die Nadel einer Periode, um sie in der Leiste unten in der Seitenleiste anzuzeigen.",
         pinNow: "Tippe auf die Nadel einer Periode, um sie in der Leiste unten in der Seitenleiste anzuzeigen (jetzt: {{provider}} {{window}}).",
       },
@@ -365,7 +365,7 @@ export const messages = defineTranslations({
         pinShow: "Mostrar {{label}} na barra de baixo",
       },
       explain: {
-        bar: "A barra começa cheia e esvazia conforme você consome. O traço marca onde a barra deveria estar neste ponto da janela se você consumisse de forma uniforme. Se a barra passa do traço, você está em vantagem; se acaba antes do traço, a parte laranja ou vermelha é o consumo a mais.",
+        bar: "A barra começa cheia e esvazia conforme você consome. O traço marca onde a barra deveria estar neste ponto da janela se você consumisse de forma uniforme. Verde: você tem margem. Amarelo: está perto do traço. Vermelho: está abaixo, e a parte esmaecida é o que falta.",
         pin: "Toque no alfinete de uma janela para mostrá-la na barra de baixo da barra lateral.",
         pinNow: "Toque no alfinete de uma janela para mostrá-la na barra de baixo da barra lateral (agora: {{provider}} {{window}}).",
       },
@@ -430,7 +430,7 @@ export const messages = defineTranslations({
         pinShow: "{{label}}を下のバーに表示",
       },
       explain: {
-        bar: "バーは満タンから始まり、利用するにつれて減ります。目盛りは、期間中に均等に使っていた場合にバーがあるべき位置です。バーが目盛りより右にあれば余裕があり、目盛りより手前で尽きる場合は、オレンジや赤の部分が超過分です。",
+        bar: "バーは満タンから始まり、利用するにつれて減ります。目盛りは、期間中に均等に使っていた場合にバーがあるべき位置です。緑は余裕あり、黄色は目盛りに近い状態、赤は目盛りを下回っている状態で、薄い部分が不足分です。",
         pin: "期間のピンをタップすると、サイドバー下部のバーに表示されます。",
         pinNow: "期間のピンをタップすると、サイドバー下部のバーに表示されます（現在: {{provider}} {{window}}）。",
       },
@@ -495,7 +495,7 @@ export const messages = defineTranslations({
         pinShow: "在底部栏显示 {{label}}",
       },
       explain: {
-        bar: "进度条从满格开始，随着使用而减少。刻度线表示如果均匀使用，在此时间点进度条应该在的位置。进度条在刻度线右侧表示领先；如果在刻度线之前就用完，橙色或红色部分就是超出的用量。",
+        bar: "进度条从满格开始，随着使用而减少。刻度线表示如果均匀使用，在此时间点进度条应该在的位置。绿色表示有余量，黄色表示接近刻度线，红色表示低于刻度线，浅色部分就是差额。",
         pin: "点击某个时段的图钉，即可将其显示在侧边栏底部的栏中。",
         pinNow: "点击某个时段的图钉，即可将其显示在侧边栏底部的栏中（当前：{{provider}} {{window}}）。",
       },
@@ -560,7 +560,7 @@ export const messages = defineTranslations({
         pinShow: "{{label}}을(를) 하단 막대에 표시",
       },
       explain: {
-        bar: "막대는 가득 찬 상태에서 시작해 사용할수록 줄어듭니다. 눈금은 기간 중 이 시점에 균일하게 사용했다면 막대가 있어야 할 위치입니다. 막대가 눈금보다 오른쪽에 있으면 여유가 있는 것이고, 눈금 전에 끝나면 주황색 또는 빨간색 부분이 초과 사용량입니다.",
+        bar: "막대는 가득 찬 상태에서 시작해 사용할수록 줄어듭니다. 눈금은 기간 중 이 시점에 균일하게 사용했다면 막대가 있어야 할 위치입니다. 초록은 여유가 있음, 노랑은 눈금에 가까움, 빨강은 눈금 아래이며 흐린 부분이 부족분입니다.",
         pin: "기간의 핀을 누르면 사이드바 하단 막대에 표시됩니다.",
         pinNow: "기간의 핀을 누르면 사이드바 하단 막대에 표시됩니다 (현재: {{provider}} {{window}}).",
       },
@@ -625,7 +625,7 @@ export const messages = defineTranslations({
         pinShow: "Показать {{label}} в нижней панели",
       },
       explain: {
-        bar: "Полоса начинается заполненной и пустеет по мере использования. Черта показывает, где должна быть полоса в этот момент окна, если расходовать равномерно. Если полоса правее черты, вы впереди; если она заканчивается раньше черты, оранжевая или красная часть — это перерасход.",
+        bar: "Полоса начинается заполненной и пустеет по мере использования. Черта показывает, где должна быть полоса в этот момент окна, если расходовать равномерно. Зелёный: есть запас. Жёлтый: вы близко к черте. Красный: вы ниже неё, а бледная часть показывает нехватку.",
         pin: "Нажмите на булавку периода, чтобы показать его в нижней панели боковой панели.",
         pinNow: "Нажмите на булавку периода, чтобы показать его в нижней панели боковой панели (сейчас: {{provider}} {{window}}).",
       },
@@ -690,7 +690,7 @@ export const messages = defineTranslations({
         pinShow: "{{label}} tonen in de balk onderaan",
       },
       explain: {
-        bar: "De balk begint vol en leegt zich naarmate je gebruikt. De streep is waar de balk op dit moment in het venster zou moeten staan als je gelijkmatig zou gebruiken. Ligt de balk voorbij de streep, dan loop je voor; eindigt hij eerder, dan is het oranje of rode deel het extra gebruik.",
+        bar: "De balk begint vol en leegt zich naarmate je gebruikt. De streep is waar de balk op dit moment in het venster zou moeten staan als je gelijkmatig zou gebruiken. Groen: je hebt ruimte. Geel: je zit dicht bij de streep. Rood: je zit eronder, en het vage deel is wat ontbreekt.",
         pin: "Tik op de pin van een venster om het in de balk onderaan de zijbalk te tonen.",
         pinNow: "Tik op de pin van een venster om het in de balk onderaan de zijbalk te tonen (nu: {{provider}} {{window}}).",
       },
@@ -755,7 +755,7 @@ export const messages = defineTranslations({
         pinShow: "Pokaż {{label}} na dolnym pasku",
       },
       explain: {
-        bar: "Pasek zaczyna się pełny i opróżnia się w miarę zużycia. Kreska pokazuje, gdzie pasek powinien być w tym momencie okna, jeśli zużywasz równomiernie. Jeśli pasek jest za kreską, jesteś przed tempem; jeśli skończy się przed kreską, pomarańczowa lub czerwona część to nadmiar zużycia.",
+        bar: "Pasek zaczyna się pełny i opróżnia się w miarę zużycia. Kreska pokazuje, gdzie pasek powinien być w tym momencie okna, jeśli zużywasz równomiernie. Zielony: masz zapas. Żółty: jesteś blisko kreski. Czerwony: jesteś poniżej, a wyblakła część to brakująca ilość.",
         pin: "Dotknij pinezki okna, aby pokazać je na dolnym pasku paska bocznego.",
         pinNow: "Dotknij pinezki okna, aby pokazać je na dolnym pasku paska bocznego (teraz: {{provider}} {{window}}).",
       },
@@ -820,7 +820,7 @@ export const messages = defineTranslations({
         pinShow: "{{label}} alttaki çubukta göster",
       },
       explain: {
-        bar: "Çubuk dolu başlar ve kullandıkça boşalır. Çizgi, kullanımı eşit dağıtmış olsaydın bu anda çubuğun nerede olması gerektiğini gösterir. Çubuk çizginin sağındaysa temponun önündesin; çizgiden önce bitiyorsa turuncu ya da kırmızı kısım fazla kullanımdır.",
+        bar: "Çubuk dolu başlar ve kullandıkça boşalır. Çizgi, kullanımı eşit dağıtmış olsaydın bu anda çubuğun nerede olması gerektiğini gösterir. Yeşil: payın var. Sarı: çizgiye yakınsın. Kırmızı: altındasın, soluk kısım eksik olan miktar.",
         pin: "Bir pencerenin iğnesine dokunarak onu kenar çubuğunun alttaki çubuğunda göster.",
         pinNow: "Bir pencerenin iğnesine dokunarak onu kenar çubuğunun alttaki çubuğunda göster (şu an: {{provider}} {{window}}).",
       },

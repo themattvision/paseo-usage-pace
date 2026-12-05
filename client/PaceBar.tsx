@@ -1,17 +1,17 @@
 import type { PluginScreenProps } from "@getpaseo/plugin/client";
 import { View } from "react-native";
-import type { PaceTone } from "../shared/pace";
+import { paceColor } from "../shared/pace";
 
 // Barra del consumo RIMANENTE (come una batteria): parte piena a sinistra e si svuota verso
 // lo zero man mano che consumi (richiesta dell'utente, 15 novembre 2026).
 // La lineetta nera sta dove dovresti avere ancora a quel punto della finestra se consumassi
 // in modo uniforme: 100 meno il tempo trascorso.
+// Colore secondo il ritmo (shared/pace.ts, paceColor): verde sopra la lineetta, giallo
+// avvicinandosi e in pari, rosso sotto.
 // Strati sulla traccia, tutti ancorati a sinistra:
-// - verde pieno: tutto il rimanente reale, senza sfumature (un verde spento a meta barra
-//   si leggeva come "roba che non c'e' piu'", screenshot dell'utente delle 22:42);
-// - vantaggio: la barra supera la lineetta, non serve nessun colore in piu';
-// - svantaggio (hai MENO rimanente della lineetta): il tratto mancante fra il tuo rimanente
-//   e la lineetta ha il colore dell'eccesso (arancione fino a 10 punti, rosso oltre).
+// - pieno: tutto il rimanente reale, nel colore del ritmo;
+// - svantaggio (hai MENO rimanente della lineetta): il tratto mancante fino alla lineetta,
+//   stesso colore ma attenuato.
 type Theme = PluginScreenProps["theme"];
 
 const MARKER_WIDTH = 3;
@@ -22,18 +22,20 @@ interface PaceBarProps {
   usedPct: number;
   /** Tempo trascorso della finestra, da 0 a 100. Null se non si conosce il reset. */
   elapsedPct: number | null;
-  tone: PaceTone | null;
   theme: Theme;
   height?: number;
 }
 
-function PaceBar({ usedPct, elapsedPct, tone, theme, height = 8 }: PaceBarProps) {
+function PaceBar({ usedPct, elapsedPct, theme, height = 8 }: PaceBarProps) {
   const remaining = 100 - Math.min(100, Math.max(0, usedPct));
   const hasPace = elapsedPct !== null;
   const paceRemaining = hasPace ? 100 - (elapsedPct as number) : 0;
   const deficit = hasPace && remaining < paceRemaining;
   const solidEnd = remaining;
-  const deficitColor = tone === "danger" ? theme.colors.statusDanger : theme.colors.statusWarning;
+  // Senza orario di rinnovo non c'e' un ritmo: resta il verde.
+  const color = hasPace
+    ? paceColor(100 - remaining - (elapsedPct as number))
+    : theme.colors.statusSuccess;
 
   return (
     <View style={{ flex: 1, height }}>
@@ -57,7 +59,8 @@ function PaceBar({ usedPct, elapsedPct, tone, theme, height = 8 }: PaceBarProps)
               bottom: 0,
               left: `${remaining}%`,
               width: `${paceRemaining - remaining}%`,
-              backgroundColor: deficitColor,
+              backgroundColor: color,
+              opacity: 0.35,
             }}
           />
         ) : null}
@@ -68,7 +71,7 @@ function PaceBar({ usedPct, elapsedPct, tone, theme, height = 8 }: PaceBarProps)
             bottom: 0,
             left: 0,
             width: `${solidEnd}%`,
-            backgroundColor: theme.colors.statusSuccess,
+            backgroundColor: color,
           }}
         />
       </View>

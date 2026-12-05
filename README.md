@@ -7,7 +7,7 @@ A better usage meter for Paseo: remaining-usage bars for every provider with a p
 ## What is different
 
 - The bar shows the remaining usage and empties as you use the limit.
-- The pace marker shows where you should be with an even consumption up to the reset. When you are behind the pace, the gap between your bar and the marker turns orange or red.
+- The pace marker shows where you should be with an even consumption up to the reset. The color follows your pace: green with margin, yellow close to the marker, red below it.
 - The time to the renewal is shown next to the bar. Tap it to see the exact reset time.
 - All providers, and the window you choose to pin at the bottom of the sidebar, are in one place.
 

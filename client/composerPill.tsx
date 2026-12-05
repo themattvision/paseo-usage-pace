@@ -8,6 +8,7 @@ import { useTranslation } from "@getpaseo/plugin/client";
 import { Icon, Modal } from "@getpaseo/plugin/client/ui";
 import type { PluginText } from "@getpaseo/plugin";
 import { useSyncExternalStore } from "react";
+import { paceColor, paceFor } from "../shared/pace";
 import { ritmoConfigGetRpc, ritmoUsageRpc } from "../shared/contract";
 import { messages } from "./i18n";
 import { RitmoView } from "./RitmoView";
@@ -24,8 +25,8 @@ import { pickFooterWindow, windowTag } from "./useRitmo";
 const REFRESH_MS = 60_000;
 const PILL_ID = "usage-left";
 
-type PillState = { iconSvg: string | null; openAgentId: string | null };
-let state: PillState = { iconSvg: null, openAgentId: null };
+type PillState = { iconSvg: string | null; color: string | null; openAgentId: string | null };
+let state: PillState = { iconSvg: null, color: null, openAgentId: null };
 const listeners = new Set<() => void>();
 function setState(patch: Partial<PillState>) {
   state = { ...state, ...patch };
@@ -39,14 +40,14 @@ const getState = () => state;
 
 function PillIcon(props: PluginButtonIconProps) {
   const { t } = useTranslation(messages);
-  const { iconSvg, openAgentId } = useSyncExternalStore(subscribe, getState, getState);
+  const { iconSvg, color, openAgentId } = useSyncExternalStore(subscribe, getState, getState);
   const agentId = props.context === "agent" ? props.agentId : null;
   return (
     <>
       {iconSvg ? (
-        <Icon icon={{ svg: iconSvg }} size={props.size} color={props.color} />
+        <Icon icon={{ svg: iconSvg }} size={props.size} color={color ?? props.color} />
       ) : (
-        <Icon name="Gauge" size={props.size} color={props.color} />
+        <Icon name="Gauge" size={props.size} color={color ?? props.color} />
       )}
       <Modal
         title={t("screen.title")}
@@ -100,7 +101,13 @@ export function contributeComposerPill(client: PluginClientContext): () => void 
         choice && remaining !== null
           ? `${Math.round(remaining)}% ${windowTag(choice.window)}`
           : messages.message("common.noData");
-      setState({ iconSvg: choice?.provider.iconSvg ?? null });
+      const win = choice?.window;
+      const diff =
+        win && win.usedPct !== null
+          ? paceFor(Math.max(0, win.usedPct), win.durationSec ?? 0, win.resetsAt, Date.now()).diffPct
+          : null;
+      // L'etichetta della pillola la colora l'app: il colore del ritmo va sull'icona.
+      setState({ iconSvg: choice?.provider.iconSvg ?? null, color: diff === null ? null : paceColor(diff) });
     } catch {
       // Lettura fallita: resta l'ultima etichetta buona, si riprova al giro dopo.
       return;

@@ -1,20 +1,34 @@
 // Calcolo del ritmo di consumo. Funzioni pure: nessuna rete, nessun DOM, nessun React Native.
 // Non producono testo per l'utente: le frasi le scrive il client con le traduzioni (client/i18n.ts).
 
-export type PaceTone = "ok" | "warning" | "danger";
-
 export interface PaceResult {
   /** Dove dovresti essere se consumassi in modo uniforme nella finestra, da 0 a 100. Null senza resetsAt. */
   elapsedPct: number | null;
   /** Percentuale usata meno elapsedPct. Negativa o zero vuol dire in vantaggio. */
   diffPct: number | null;
-  tone: PaceTone | null;
 }
 
-const NONE: PaceResult = { elapsedPct: null, diffPct: null, tone: null };
+const NONE: PaceResult = { elapsedPct: null, diffPct: null };
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+/** Margine (punti di rimanente sopra la lineetta) da cui il colore e' verde pieno. */
+export const GREEN_MARGIN = 20;
+/** Tolleranza: fino a 1 punto sotto la lineetta vale "in pari". */
+const EVEN_TOLERANCE = 1;
+
+/**
+ * Colore del rimanente rispetto al consumo lineare (richiesta dell'utente, 5 dicembre 2026):
+ * sotto la lineetta rosso, in pari giallo, sopra verde, con il giallo sempre piu' pieno
+ * avvicinandosi alla lineetta. Si interpola la tinta (HSL), cosi' i passaggi restano saturi.
+ */
+export function paceColor(diffPct: number): string {
+  const margin = -diffPct;
+  if (margin < -EVEN_TOLERANCE) return "hsl(0, 84%, 60%)";
+  const t = clamp(margin / GREEN_MARGIN, 0, 1);
+  return `hsl(${Math.round(48 + t * (142 - 48))}, ${Math.round(96 - t * 27)}%, ${Math.round(53 - t * 8)}%)`;
 }
 
 export function paceFor(
@@ -28,10 +42,7 @@ export function paceFor(
   if (Number.isNaN(resetMs)) return NONE;
   const remainingSec = (resetMs - nowMs) / 1000;
   const elapsedPct = clamp(((durationSec - remainingSec) / durationSec) * 100, 0, 100);
-  const diffPct = usedPct - elapsedPct;
-  if (diffPct <= 0) return { elapsedPct, diffPct, tone: "ok" };
-  const tone: PaceTone = diffPct > 10 ? "danger" : "warning";
-  return { elapsedPct, diffPct, tone };
+  return { elapsedPct, diffPct: usedPct - elapsedPct };
 }
 
 /**

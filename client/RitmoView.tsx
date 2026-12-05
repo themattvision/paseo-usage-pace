@@ -9,7 +9,7 @@ import type {
   RitmoError,
   UsageWindow,
 } from "../shared/contract";
-import { formatRemaining, paceFor, type PaceTone } from "../shared/pace";
+import { formatRemaining, paceColor, paceFor } from "../shared/pace";
 import { messages } from "./i18n";
 import { PaceBar } from "./PaceBar";
 import {
@@ -55,13 +55,6 @@ const SAVE_ERROR_KEY = {
   write_failed: "config.write_failed",
   save_failed: "common.saveFailed",
 } as const satisfies Record<SaveError, string>;
-
-function toneColor(tone: PaceTone | null, theme: Theme): string {
-  if (tone === "ok") return theme.colors.statusSuccess;
-  if (tone === "warning") return theme.colors.statusWarning;
-  if (tone === "danger") return theme.colors.statusDanger;
-  return theme.colors.foregroundMuted;
-}
 
 /** Orario del rinnovo con giorno abbreviato, nella lingua dell'app. */
 function formatClock(resetsAt: string, locale: string): string {
@@ -185,7 +178,6 @@ function WindowBlock({
         <PaceBar
           usedPct={used ?? 0}
           elapsedPct={pace?.elapsedPct ?? null}
-          tone={pace?.tone ?? null}
           theme={theme}
         />
       </View>
@@ -195,7 +187,7 @@ function WindowBlock({
       {paceText ? (
         <Text
           style={{
-            color: toneColor(pace?.tone ?? null, theme),
+            color: paceColor(pace?.diffPct ?? 0),
             fontSize: 14,
             lineHeight: 20,
             fontWeight: "600",
