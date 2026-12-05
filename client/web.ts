@@ -28,31 +28,27 @@ interface DomDocument {
 const STYLE_ID = "usage-pace-pill-style";
 const ATTR = "data-usage-pace-pill";
 const MESH = "usage-pace-mesh";
+// Fondo pastello (chiaro, mai pieno ne' scuro): ogni colore e' mescolato con il bianco.
+export const PILL_TEXT = "#14141a";
+const pastel = (index: number) => `color-mix(in srgb,var(--c${index}) 42%,white)`;
 
 // Tre macchie con durate diverse (7, 9 e 11 secondi): il disegno non si ripete mai uguale.
 const CSS = `
 [${ATTR}]{position:relative;isolation:isolate;overflow:hidden}
-[${ATTR}]>:not(.${MESH}),[${ATTR}]>:not(.${MESH}) *{color:var(--usage-pace-text)!important}
-.${MESH}{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;pointer-events:none;background:var(--c0);opacity:.3;filter:saturate(.75)}
+[${ATTR}]>:not(.${MESH}),[${ATTR}]>:not(.${MESH}) *{color:${PILL_TEXT}!important}
+.${MESH}{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;pointer-events:none;background:${pastel(0)}}
 .${MESH}>i{position:absolute;width:70%;height:170%;border-radius:50%;filter:blur(7px);will-change:transform}
-.${MESH}>i:nth-child(1){background:var(--c1);left:-20%;top:-90%;animation:usage-pace-a 7s ease-in-out infinite alternate}
-.${MESH}>i:nth-child(2){background:var(--c2);left:45%;top:10%;animation:usage-pace-b 9s ease-in-out infinite alternate}
-.${MESH}>i:nth-child(3){background:var(--c3);left:10%;top:0;width:55%;animation:usage-pace-c 11s ease-in-out infinite alternate}
+.${MESH}>i:nth-child(1){background:${pastel(1)};left:-20%;top:-90%;animation:usage-pace-a 7s ease-in-out infinite alternate}
+.${MESH}>i:nth-child(2){background:${pastel(2)};left:45%;top:10%;animation:usage-pace-b 9s ease-in-out infinite alternate}
+.${MESH}>i:nth-child(3){background:${pastel(3)};left:10%;top:0;width:55%;animation:usage-pace-c 11s ease-in-out infinite alternate}
 @keyframes usage-pace-a{0%{transform:translate(0,0) scale(1)}50%{transform:translate(70%,25%) scale(1.25)}100%{transform:translate(120%,5%) scale(.85)}}
 @keyframes usage-pace-b{0%{transform:translate(0,0) scale(1.1)}50%{transform:translate(-75%,-45%) scale(.8)}100%{transform:translate(-110%,-10%) scale(1.3)}}
 @keyframes usage-pace-c{0%{transform:translate(0,30%) scale(.9)}50%{transform:translate(80%,-55%) scale(1.2)}100%{transform:translate(-25%,-20%) scale(1)}}
 @media (prefers-reduced-motion:reduce){.${MESH}>i{animation:none}}
 `;
 
-/**
- * Dipinge la pillola che contiene `node`, in velatura sul fondo dell'app (non a colore pieno),
- * con il testo del colore del tema. Ritorna la pulizia, oppure null se non e' possibile.
- */
-export function paintPill(
-  node: unknown,
-  colors: readonly [string, string, string],
-  textColor: string,
-): (() => void) | null {
+/** Dipinge la pillola che contiene `node`. Ritorna la pulizia, oppure null se non e' possibile. */
+export function paintPill(node: unknown, colors: readonly [string, string, string]): (() => void) | null {
   if (Platform.OS !== "web") return null;
   const doc = (globalThis as unknown as { document?: DomDocument }).document;
   const element = node as DomElement | null;
@@ -73,7 +69,6 @@ export function paintPill(
   // --c0 e' il fondo, le altre tre le macchie (il fondo torna anche come terza macchia).
   [colors[0], colors[1], colors[2], colors[0]].forEach((color, index) => mesh.style.setProperty(`--c${index}`, color));
   for (let i = 0; i < 3; i += 1) mesh.appendChild(doc.createElement("i"));
-  pill.style.setProperty("--usage-pace-text", textColor);
   pill.setAttribute(ATTR, "");
   pill.prepend(mesh);
 

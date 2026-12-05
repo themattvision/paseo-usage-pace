@@ -15,7 +15,7 @@ import { messages } from "./i18n";
 import { MeshOrb } from "./MeshOrb";
 import { RitmoView } from "./RitmoView";
 import { pickFooterWindow, windowTag } from "./useRitmo";
-import { paintPill } from "./web";
+import { paintPill, PILL_TEXT } from "./web";
 
 // Pillola sopra il box della chat di ogni agente: "63% 5h" (rimanente della finestra scelta
 // nella schermata, la stessa della riga in fondo alla sidebar). Al tocco apre la vista completa
@@ -46,17 +46,17 @@ function ProviderIcon({ svg, size, color }: { svg: string | null; size: number; 
 }
 
 /**
- * Icona della pillola. Sul web vela di colore tutta la pillola (client/web.ts) e l'icona resta il solo
- * logo, del colore del testo. Dove non si puo' (telefoni nativi) il mesh sta nel tondino.
+ * Icona della pillola. Sul web colora in pastello tutta la pillola (client/web.ts) e l'icona resta il
+ * solo logo, scuro. Dove non si puo' (telefoni nativi) il mesh sta nel tondino.
  */
-function PaceIcon({ color, iconSvg, size, fallback, text }: { color: string | null; iconSvg: string | null; size: number; fallback: string; text: string }) {
+function PaceIcon({ color, iconSvg, size, fallback }: { color: string | null; iconSvg: string | null; size: number; fallback: string }) {
   const anchor = useRef<View>(null);
   const [painted, setPainted] = useState(false);
   useLayoutEffect(() => {
-    const undo = color ? paintPill(anchor.current, meshColors(color), text) : null;
+    const undo = color ? paintPill(anchor.current, meshColors(color)) : null;
     setPainted(undo !== null);
     return () => undo?.();
-  }, [color, text]);
+  }, [color]);
   return (
     <View ref={anchor}>
       {color && !painted ? (
@@ -64,7 +64,7 @@ function PaceIcon({ color, iconSvg, size, fallback, text }: { color: string | nu
           <ProviderIcon svg={iconSvg} size={10} color="#14141a" />
         </MeshOrb>
       ) : (
-        <ProviderIcon svg={iconSvg} size={size} color={painted ? text : fallback} />
+        <ProviderIcon svg={iconSvg} size={size} color={painted ? PILL_TEXT : fallback} />
       )}
     </View>
   );
@@ -76,7 +76,7 @@ function PillIcon(props: PluginButtonIconProps) {
   const agentId = props.context === "agent" ? props.agentId : null;
   return (
     <>
-      <PaceIcon color={color} iconSvg={iconSvg} size={props.size} fallback={props.color} text={props.theme.colors.foreground} />
+      <PaceIcon color={color} iconSvg={iconSvg} size={props.size} fallback={props.color} />
       <Modal
         title={t("screen.title")}
         open={agentId !== null && openAgentId === agentId}
