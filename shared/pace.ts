@@ -15,7 +15,7 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 /** Margine (punti di rimanente sopra la lineetta) da cui il colore e' verde pieno. */
-export const GREEN_MARGIN = 20;
+export const GREEN_MARGIN = 5;
 /** Tolleranza: fino a 1 punto sotto la lineetta vale "in pari". */
 const EVEN_TOLERANCE = 1;
 
@@ -23,12 +23,22 @@ const EVEN_TOLERANCE = 1;
  * Colore del rimanente rispetto al consumo lineare (richiesta dell'utente, 5 dicembre 2026):
  * sotto la lineetta rosso, in pari giallo, sopra verde, con il giallo sempre piu' pieno
  * avvicinandosi alla lineetta. Si interpola la tinta (HSL), cosi' i passaggi restano saturi.
+ * A inizio finestra il margine non puo' superare il tempo trascorso: chi non ha consumato niente
+ * e' sempre verde pieno.
  */
-export function paceColor(diffPct: number): string {
+export function paceColor(diffPct: number, elapsedPct: number): string {
   const margin = -diffPct;
   if (margin < -EVEN_TOLERANCE) return "hsl(0, 84%, 60%)";
-  const t = clamp(margin / GREEN_MARGIN, 0, 1);
+  const full = Math.min(GREEN_MARGIN, elapsedPct);
+  const t = margin >= full - 0.01 ? 1 : clamp(margin / full, 0, 1);
   return `hsl(${Math.round(48 + t * (142 - 48))}, ${Math.round(96 - t * 27)}%, ${Math.round(53 - t * 8)}%)`;
+}
+
+/** Tre tinte vicine per il mesh gradient: il colore del ritmo, una verso il verde, una verso il rosso. */
+export function meshColors(color: string): [string, string, string] {
+  const hue = Number(color.slice(4).split(",")[0]);
+  const at = (shift: number, light: number) => `hsl(${(hue + shift + 360) % 360}, 90%, ${light}%)`;
+  return [color, at(28, 62), at(-24, 50)];
 }
 
 export function paceFor(

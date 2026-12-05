@@ -34,7 +34,7 @@ function PaceBar({ usedPct, elapsedPct, theme, height = 8 }: PaceBarProps) {
   const solidEnd = remaining;
   // Senza orario di rinnovo non c'e' un ritmo: resta il verde.
   const color = hasPace
-    ? paceColor(100 - remaining - (elapsedPct as number))
+    ? paceColor(100 - remaining - (elapsedPct as number), elapsedPct as number)
     : theme.colors.statusSuccess;
 
   return (

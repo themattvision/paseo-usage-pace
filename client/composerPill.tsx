@@ -11,6 +11,7 @@ import { useSyncExternalStore } from "react";
 import { paceColor, paceFor } from "../shared/pace";
 import { ritmoConfigGetRpc, ritmoUsageRpc } from "../shared/contract";
 import { messages } from "./i18n";
+import { MeshOrb } from "./MeshOrb";
 import { RitmoView } from "./RitmoView";
 import { pickFooterWindow, windowTag } from "./useRitmo";
 
@@ -38,16 +39,22 @@ function subscribe(listener: () => void) {
 }
 const getState = () => state;
 
+function ProviderIcon({ svg, size, color }: { svg: string | null; size: number; color: string }) {
+  return svg ? <Icon icon={{ svg }} size={size} color={color} /> : <Icon name="Gauge" size={size} color={color} />;
+}
+
 function PillIcon(props: PluginButtonIconProps) {
   const { t } = useTranslation(messages);
   const { iconSvg, color, openAgentId } = useSyncExternalStore(subscribe, getState, getState);
   const agentId = props.context === "agent" ? props.agentId : null;
   return (
     <>
-      {iconSvg ? (
-        <Icon icon={{ svg: iconSvg }} size={props.size} color={color ?? props.color} />
+      {color ? (
+        <MeshOrb color={color}>
+          <ProviderIcon svg={iconSvg} size={10} color="#14141a" />
+        </MeshOrb>
       ) : (
-        <Icon name="Gauge" size={props.size} color={color ?? props.color} />
+        <ProviderIcon svg={iconSvg} size={props.size} color={props.color} />
       )}
       <Modal
         title={t("screen.title")}
@@ -102,12 +109,18 @@ export function contributeComposerPill(client: PluginClientContext): () => void 
           ? `${Math.round(remaining)}% ${windowTag(choice.window)}`
           : messages.message("common.noData");
       const win = choice?.window;
-      const diff =
+      const pace =
         win && win.usedPct !== null
-          ? paceFor(Math.max(0, win.usedPct), win.durationSec ?? 0, win.resetsAt, Date.now()).diffPct
+          ? paceFor(Math.max(0, win.usedPct), win.durationSec ?? 0, win.resetsAt, Date.now())
           : null;
-      // L'etichetta della pillola la colora l'app: il colore del ritmo va sull'icona.
-      setState({ iconSvg: choice?.provider.iconSvg ?? null, color: diff === null ? null : paceColor(diff) });
+      // L'etichetta della pillola la colora l'app: il colore del ritmo va nel tondino dell'icona.
+      setState({
+        iconSvg: choice?.provider.iconSvg ?? null,
+        color:
+          pace && pace.diffPct !== null && pace.elapsedPct !== null
+            ? paceColor(pace.diffPct, pace.elapsedPct)
+            : null,
+      });
     } catch {
       // Lettura fallita: resta l'ultima etichetta buona, si riprova al giro dopo.
       return;
