@@ -7,13 +7,15 @@ import type {
 import { useTranslation } from "@getpaseo/plugin/client";
 import { Icon, Modal } from "@getpaseo/plugin/client/ui";
 import type { PluginText } from "@getpaseo/plugin";
-import { useSyncExternalStore } from "react";
-import { paceColor, paceFor } from "../shared/pace";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { View } from "react-native";
+import { meshColors, paceColor, paceFor } from "../shared/pace";
 import { ritmoConfigGetRpc, ritmoUsageRpc } from "../shared/contract";
 import { messages } from "./i18n";
 import { MeshOrb } from "./MeshOrb";
 import { RitmoView } from "./RitmoView";
 import { pickFooterWindow, windowTag } from "./useRitmo";
+import { paintPill } from "./web";
 
 // Pillola sopra il box della chat di ogni agente: "63% 5h" (rimanente della finestra scelta
 // nella schermata, la stessa della riga in fondo alla sidebar). Al tocco apre la vista completa
@@ -43,19 +45,38 @@ function ProviderIcon({ svg, size, color }: { svg: string | null; size: number; 
   return svg ? <Icon icon={{ svg }} size={size} color={color} /> : <Icon name="Gauge" size={size} color={color} />;
 }
 
+/**
+ * Icona della pillola. Sul web colora tutta la pillola (client/web.ts) e l'icona resta il solo logo,
+ * scuro sul fondo colorato. Dove non si puo' (telefoni nativi) il mesh sta nel tondino.
+ */
+function PaceIcon({ color, iconSvg, size, fallback }: { color: string | null; iconSvg: string | null; size: number; fallback: string }) {
+  const anchor = useRef<View>(null);
+  const [painted, setPainted] = useState(false);
+  useLayoutEffect(() => {
+    const undo = color ? paintPill(anchor.current, meshColors(color)) : null;
+    setPainted(undo !== null);
+    return () => undo?.();
+  }, [color]);
+  return (
+    <View ref={anchor}>
+      {color && !painted ? (
+        <MeshOrb color={color}>
+          <ProviderIcon svg={iconSvg} size={10} color="#14141a" />
+        </MeshOrb>
+      ) : (
+        <ProviderIcon svg={iconSvg} size={size} color={painted ? "#0c0c10" : fallback} />
+      )}
+    </View>
+  );
+}
+
 function PillIcon(props: PluginButtonIconProps) {
   const { t } = useTranslation(messages);
   const { iconSvg, color, openAgentId } = useSyncExternalStore(subscribe, getState, getState);
   const agentId = props.context === "agent" ? props.agentId : null;
   return (
     <>
-      {color ? (
-        <MeshOrb color={color}>
-          <ProviderIcon svg={iconSvg} size={10} color="#14141a" />
-        </MeshOrb>
-      ) : (
-        <ProviderIcon svg={iconSvg} size={props.size} color={props.color} />
-      )}
+      <PaceIcon color={color} iconSvg={iconSvg} size={props.size} fallback={props.color} />
       <Modal
         title={t("screen.title")}
         open={agentId !== null && openAgentId === agentId}
