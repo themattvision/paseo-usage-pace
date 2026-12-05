@@ -4,15 +4,16 @@ import type {
   PluginButtonRegistration,
   PluginClientContext,
 } from "@getpaseo/plugin/client";
-import { useTranslation } from "@getpaseo/plugin/client";
+import { useRpc, useTranslation } from "@getpaseo/plugin/client";
 import { Icon, Modal } from "@getpaseo/plugin/client/ui";
 import type { PluginText } from "@getpaseo/plugin";
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { View } from "react-native";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import { Platform, View } from "react-native";
 import { meshColors, paceColor, paceFor } from "../shared/pace";
-import { ritmoConfigGetRpc, ritmoUsageRpc } from "../shared/contract";
+import { paintReportRpc, ritmoConfigGetRpc, ritmoUsageRpc } from "../shared/contract";
 import { messages } from "./i18n";
-import { MeshOrb } from "./MeshOrb";
+import { MeshFill } from "./MeshFill";
+import { paintNativePill, type PillFrame } from "./native";
 import { RitmoView } from "./RitmoView";
 import { pickFooterWindow, windowTag } from "./useRitmo";
 import { paintPill, PILL_TEXT } from "./web";
@@ -46,28 +47,63 @@ function ProviderIcon({ svg, size, color }: { svg: string | null; size: number; 
 }
 
 /**
- * Icona della pillola. Sul web colora in pastello tutta la pillola (client/web.ts) e l'icona resta il
- * solo logo, scuro. Dove non si puo' (telefoni nativi) il mesh sta nel tondino.
+ * Icona della pillola, che colora in pastello TUTTA la pillola: sul web aggiunge un fondo al pulsante
+ * (client/web.ts), sui telefoni toglie il ritaglio allo slot dell'icona e disegna il mesh da qui
+ * (client/native.ts). Se nessuna delle due strade riesce, il mesh resta in un tondino.
  */
 function PaceIcon({ color, iconSvg, size, fallback }: { color: string | null; iconSvg: string | null; size: number; fallback: string }) {
   const anchor = useRef<View>(null);
   const [painted, setPainted] = useState(false);
+  const frame = useNativeFrame(anchor, color);
   useLayoutEffect(() => {
     const undo = color ? paintPill(anchor.current, meshColors(color)) : null;
     setPainted(undo !== null);
     return () => undo?.();
   }, [color]);
+  const orb = color && !painted && !frame;
   return (
-    <View ref={anchor}>
-      {color && !painted ? (
-        <MeshOrb color={color}>
-          <ProviderIcon svg={iconSvg} size={10} color="#14141a" />
-        </MeshOrb>
-      ) : (
-        <ProviderIcon svg={iconSvg} size={size} color={painted ? PILL_TEXT : fallback} />
-      )}
+    <View ref={anchor} collapsable={false} style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+      {color && frame ? (
+        <View pointerEvents="none" style={{ position: "absolute", left: frame.left, top: frame.top }}>
+          <MeshFill width={frame.width} height={frame.height} color={color} />
+        </View>
+      ) : null}
+      {orb ? (
+        <View style={{ position: "absolute" }}>
+          <MeshFill width={16} height={16} color={color} />
+        </View>
+      ) : null}
+      {/* View propria con zIndex: il logo resta sopra il fondo. */}
+      <View style={{ zIndex: 1 }}>
+        <ProviderIcon svg={iconSvg} size={orb ? 10 : size} color={color ? PILL_TEXT : fallback} />
+      </View>
     </View>
   );
+}
+
+/** Solo telefoni: riapplica ogni secondo, perche' un ridisegno dell'app puo' rimettere il ritaglio. */
+function useNativeFrame(anchor: RefObject<View | null>, color: string | null): PillFrame | null {
+  const report = useRpc(paintReportRpc);
+  const [frame, setFrame] = useState<PillFrame | null>(null);
+  useEffect(() => {
+    if (Platform.OS === "web" || !color) return;
+    let reported = false;
+    const apply = () => {
+      const result = paintNativePill(anchor.current, PILL_TEXT);
+      setFrame((current) => (JSON.stringify(current) === JSON.stringify(result.frame) ? current : result.frame));
+      if (!reported) {
+        reported = true;
+        report({ report: `${Platform.OS} ${result.report}`.slice(0, 500) }).catch(() => {});
+      }
+    };
+    const first = setTimeout(apply, 100);
+    const timer = setInterval(apply, 1_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [anchor, color, report]);
+  return color ? frame : null;
 }
 
 function PillIcon(props: PluginButtonIconProps) {

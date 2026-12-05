@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { meshColors, paceColor } from "./pace.ts";
+import { meshColors, paceColor, pastel } from "./pace.ts";
 
 const hue = (diff: number, elapsed = 50) => Number(paceColor(diff, elapsed).slice(4).split(",")[0]);
 
@@ -23,4 +23,8 @@ test("inizio finestra: poco consumato e' gia' verde pieno (schermata del 5 dicem
 
 test("mesh: tre tinte vicine, senza uscire dal cerchio dei colori", () => {
   assert.deepEqual(meshColors(paceColor(5, 50)), ["hsl(0, 84%, 60%)", "hsl(28, 90%, 62%)", "hsl(336, 90%, 50%)"]);
+});
+
+test("pastello: stessa tinta, luminosita' vicina al bianco", () => {
+  assert.equal(pastel("hsl(142, 69%, 45%)"), "hsl(142, 69%, 77%)");
 });

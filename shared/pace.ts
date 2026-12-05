@@ -34,6 +34,12 @@ export function paceColor(diffPct: number, elapsedPct: number): string {
   return `hsl(${Math.round(48 + t * (142 - 48))}, ${Math.round(96 - t * 27)}%, ${Math.round(53 - t * 8)}%)`;
 }
 
+/** Versione pastello di un colore hsl(): la luminosita' si avvicina al bianco, come il color-mix del web. */
+export function pastel(color: string): string {
+  const [hue, saturation, light] = color.slice(4, -1).split(",").map((part) => Number.parseFloat(part)) as [number, number, number];
+  return `hsl(${hue}, ${saturation}%, ${Math.round(100 - (100 - light) * 0.42)}%)`;
+}
+
 /** Tre tinte vicine per il mesh gradient: il colore del ritmo, una verso il verde, una verso il rosso. */
 export function meshColors(color: string): [string, string, string] {
   const hue = Number(color.slice(4).split(",")[0]);

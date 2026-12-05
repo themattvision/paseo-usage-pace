@@ -15,7 +15,7 @@ Paseo raccoglie già i dati di consumo per ogni provider. Ritmo consumo legge gl
 - Una riga in fondo alla sidebar con la finestra che scegli, la percentuale rimasta e il tempo al rinnovo.
 - Un pulsante di aggiornamento su ogni scheda provider rilegge subito il consumo. Anche toccare la riga in sidebar lo aggiorna.
 
-Colori: la barra segue il tuo ritmo. È verde quando hai almeno 5 punti di margine sulla lineetta (o non hai consumato niente a inizio finestra), sfuma verso il giallo man mano che ti avvicini, è gialla quando sei in pari e diventa rossa quando sei sotto, con il tratto mancante sbiadito. Su desktop e web tutta la pillola sopra la chat è riempita con un mesh gradient animato di quel colore; sui telefoni, dove un plugin può disegnare solo l'icona, il gradiente sta nel tondino.
+Colori: la barra segue il tuo ritmo. È verde quando hai almeno 5 punti di margine sulla lineetta (o non hai consumato niente a inizio finestra), sfuma verso il giallo man mano che ti avvicini, è gialla quando sei in pari e diventa rossa quando sei sotto, con il tratto mancante sbiadito. Tutta la pillola sopra la chat è riempita con un mesh gradient pastello animato di quel colore; se l'app non lo permette, il gradiente resta nell'icona.
 
 ## Lingue
 

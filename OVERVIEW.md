@@ -15,7 +15,7 @@ Paseo already collects usage data for each provider. Usage Pace reads the same d
 - A line at the bottom of the sidebar with the usage window you choose, its remaining percentage and the time until the reset.
 - A refresh button on each provider card reads the usage again right away. Tapping the sidebar line also refreshes it.
 
-Colors: the bar follows your pace. It is green when you have at least 5 points of margin over the marker (or have used nothing at the start of a window), shades towards yellow as you get close to it, is yellow when you are even, and turns red when you are below it, with the missing part shown faded. On desktop and web the whole composer pill is filled with an animated mesh gradient of that color; on native phones, where a plugin can only draw the icon, the gradient sits in the icon.
+Colors: the bar follows your pace. It is green when you have at least 5 points of margin over the marker (or have used nothing at the start of a window), shades towards yellow as you get close to it, is yellow when you are even, and turns red when you are below it, with the missing part shown faded. The whole composer pill is filled with an animated pastel mesh gradient of that color; if the app does not allow it, the gradient stays in the icon.
 
 ## Languages
 

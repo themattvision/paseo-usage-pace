@@ -95,3 +95,11 @@ export const ritmoConfigSetRpc = defineRpc({
   input: RitmoConfigSchema,
   output: RitmoConfigResultSchema,
 });
+
+// Esito del disegno della pillola sui telefoni, scritto nei log del plugin: l'app nativa non si
+// puo' ispezionare dal daemon.
+export const paintReportRpc = defineRpc({
+  name: "pace.paint.report",
+  input: z.object({ report: z.string().max(500) }),
+  output: z.object({}),
+});
