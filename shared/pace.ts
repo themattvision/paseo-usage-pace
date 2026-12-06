@@ -40,6 +40,11 @@ export function pastel(color: string): string {
   return `hsl(${hue}, ${saturation}%, ${Math.round(100 - (100 - light) * 0.42)}%)`;
 }
 
+/** Lo stesso colore hsl() del tutto trasparente: un gradiente verso 'transparent' sporcherebbe la tinta. */
+export function clear(color: string): string {
+  return color.replace("hsl(", "hsla(").replace(/\)$/, ", 0)");
+}
+
 /** Tre tinte vicine per il mesh gradient: il colore del ritmo, una verso il verde, una verso il rosso. */
 export function meshColors(color: string): [string, string, string] {
   const hue = Number(color.slice(4).split(",")[0]);
