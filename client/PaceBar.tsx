@@ -6,8 +6,8 @@ import { paceColor } from "../shared/pace";
 // lo zero man mano che consumi (richiesta dell'utente, 15 novembre 2026).
 // La lineetta nera sta dove dovresti avere ancora a quel punto della finestra se consumassi
 // in modo uniforme: 100 meno il tempo trascorso.
-// Colore secondo il ritmo (shared/pace.ts, paceColor): verde sopra la lineetta, giallo
-// avvicinandosi e in pari, rosso sotto.
+// Colore secondo il ritmo (shared/pace.ts, paceColor): verde fino alla lineetta, giallo
+// appena la supera, rosso oltre RED_START punti di eccesso.
 // Strati sulla traccia, tutti ancorati a sinistra:
 // - pieno: tutto il rimanente reale, nel colore del ritmo;
 // - svantaggio (hai MENO rimanente della lineetta): il tratto mancante fino alla lineetta,
@@ -34,7 +34,7 @@ function PaceBar({ usedPct, elapsedPct, theme, height = 8 }: PaceBarProps) {
   const solidEnd = remaining;
   // Senza orario di rinnovo non c'e' un ritmo: resta il verde.
   const color = hasPace
-    ? paceColor(100 - remaining - (elapsedPct as number), elapsedPct as number)
+    ? paceColor(100 - remaining - (elapsedPct as number))
     : theme.colors.statusSuccess;
 
   return (

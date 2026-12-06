@@ -14,24 +14,27 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-/** Margine (punti di rimanente sopra la lineetta) da cui il colore e' verde pieno. */
-export const GREEN_MARGIN = 5;
-/** Tolleranza: fino a 1 punto sotto la lineetta vale "in pari". */
-const EVEN_TOLERANCE = 1;
+/**
+ * Eccesso sul ritmo (punti percentuali della finestra) da cui il colore comincia a virare al rosso:
+ * 20 minuti sulla finestra da 5 ore (20/300). Vale lo stesso rapporto per le altre finestre
+ * (es. circa 11 ore su 7 giorni).
+ */
+export const RED_START = (20 / 300) * 100;
 
 /**
- * Colore del rimanente rispetto al consumo lineare (richiesta dell'utente, 5 dicembre 2026):
- * sotto la lineetta rosso, in pari giallo, sopra verde, con il giallo sempre piu' pieno
- * avvicinandosi alla lineetta. Si interpola la tinta (HSL), cosi' i passaggi restano saturi.
- * A inizio finestra il margine non puo' superare il tempo trascorso: chi non ha consumato niente
- * e' sempre verde pieno.
+ * Colore del consumo rispetto al ritmo lineare (richiesta dell'utente, 6 dicembre 2026):
+ * verde finche' non supera la lineetta; appena la supera comincia a diventare giallo, giallo pieno
+ * a RED_START punti di eccesso; oltre comincia a diventare rosso, rosso pieno a 2 x RED_START.
+ * Si interpola la tinta (HSL), cosi' i passaggi restano saturi.
  */
-export function paceColor(diffPct: number, elapsedPct: number): string {
-  const margin = -diffPct;
-  if (margin < -EVEN_TOLERANCE) return "hsl(0, 84%, 60%)";
-  const full = Math.min(GREEN_MARGIN, elapsedPct);
-  const t = margin >= full - 0.01 ? 1 : clamp(margin / full, 0, 1);
-  return `hsl(${Math.round(48 + t * (142 - 48))}, ${Math.round(96 - t * 27)}%, ${Math.round(53 - t * 8)}%)`;
+export function paceColor(diffPct: number): string {
+  if (diffPct <= 0) return "hsl(142, 69%, 45%)";
+  if (diffPct <= RED_START) {
+    const t = diffPct / RED_START;
+    return `hsl(${Math.round(142 - t * 94)}, ${Math.round(69 + t * 27)}%, ${Math.round(45 + t * 8)}%)`;
+  }
+  const t = clamp((diffPct - RED_START) / RED_START, 0, 1);
+  return `hsl(${Math.round(48 - t * 48)}, ${Math.round(96 - t * 12)}%, ${Math.round(53 + t * 7)}%)`;
 }
 
 /** Versione pastello di un colore hsl(): la luminosita' si avvicina al bianco, come il color-mix del web. */

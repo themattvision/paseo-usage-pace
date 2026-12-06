@@ -175,7 +175,7 @@ export function contributeComposerPill(client: PluginClientContext): () => void 
         iconSvg: choice?.provider.iconSvg ?? null,
         color:
           pace && pace.diffPct !== null && pace.elapsedPct !== null
-            ? paceColor(pace.diffPct, pace.elapsedPct)
+            ? paceColor(pace.diffPct)
             : null,
       });
     } catch {

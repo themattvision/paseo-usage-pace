@@ -1,28 +1,28 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clear, meshColors, paceColor, pastel } from "./pace.ts";
+import { RED_START, clear, meshColors, paceColor, pastel } from "./pace.ts";
 
-const hue = (diff: number, elapsed = 50) => Number(paceColor(diff, elapsed).slice(4).split(",")[0]);
+const hue = (diff: number) => Number(paceColor(diff).slice(4).split(",")[0]);
 
-test("rosso sotto la lineetta, giallo in pari, verde con margine, sfumatura in mezzo", () => {
-  assert.equal(hue(5), 0);
-  assert.equal(hue(0), 48);
-  assert.equal(hue(0.5), 48);
-  assert.ok(hue(-1) > 48 && hue(-1) < hue(-4));
-  assert.equal(hue(-5), 142);
-  assert.equal(hue(-80, 90), 142);
+test("verde fino alla lineetta, poi vira al giallo, giallo pieno a RED_START", () => {
+  assert.equal(hue(-30), 142);
+  assert.equal(hue(0), 142);
+  assert.ok(hue(0.5) < 142 && hue(0.5) > hue(RED_START / 2));
+  assert.equal(hue(RED_START), 48);
 });
 
-test("inizio finestra: poco consumato e' gia' verde pieno (schermata del 5 dicembre 2026)", () => {
-  assert.equal(hue(-6, 8), 142);
-  assert.equal(hue(-8, 8), 142);
-  assert.equal(hue(-2, 2), 142);
-  assert.equal(hue(0, 0), 142);
-  assert.equal(hue(0, 8), 48);
+test("oltre RED_START vira al rosso, rosso pieno a 2 x RED_START", () => {
+  assert.ok(hue(RED_START + 1) < 48 && hue(RED_START + 1) > 0);
+  assert.equal(hue(RED_START * 2), 0);
+  assert.equal(hue(80), 0);
+});
+
+test("a inizio finestra senza consumo e' verde", () => {
+  assert.equal(hue(0), 142);
 });
 
 test("mesh: tre tinte vicine, senza uscire dal cerchio dei colori", () => {
-  assert.deepEqual(meshColors(paceColor(5, 50)), ["hsl(0, 84%, 60%)", "hsl(28, 90%, 62%)", "hsl(336, 90%, 50%)"]);
+  assert.deepEqual(meshColors(paceColor(RED_START * 2)), ["hsl(0, 84%, 60%)", "hsl(28, 90%, 62%)", "hsl(336, 90%, 50%)"]);
 });
 
 test("pastello: stessa tinta, luminosita' vicina al bianco", () => {

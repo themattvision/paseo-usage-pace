@@ -187,7 +187,7 @@ function WindowBlock({
       {paceText ? (
         <Text
           style={{
-            color: paceColor(pace?.diffPct ?? 0, pace?.elapsedPct ?? 0),
+            color: paceColor(pace?.diffPct ?? 0),
             fontSize: 14,
             lineHeight: 20,
             fontWeight: "600",
