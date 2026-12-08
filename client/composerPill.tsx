@@ -9,7 +9,7 @@ import { Icon, Modal } from "@getpaseo/plugin/client/ui";
 import type { PluginText } from "@getpaseo/plugin";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { Platform, View } from "react-native";
-import { meshColors, paceColor, paceFor } from "../shared/pace";
+import { formatRemaining, meshColors, paceColor, paceFor } from "../shared/pace";
 import { paintReportRpc, ritmoConfigGetRpc, ritmoUsageRpc } from "../shared/contract";
 import { messages } from "./i18n";
 import { MeshFill } from "./MeshFill";
@@ -18,8 +18,8 @@ import { RitmoView } from "./RitmoView";
 import { pickFooterWindow, windowTag } from "./useRitmo";
 import { paintPill, PILL_TEXT } from "./web";
 
-// Pillola sopra il box della chat di ogni agente: "63% 5h" (rimanente della finestra scelta
-// nella schermata, la stessa della riga in fondo alla sidebar). Al tocco apre la vista completa
+// Pillola sopra il box della chat di ogni agente: "63% 3d 4h" (rimanente e tempo al rinnovo della finestra
+// scelta nella schermata, la stessa della riga in fondo alla sidebar). Al tocco apre la vista completa
 // in un Modal, che sui telefoni Paseo mostra come bottom sheet.
 // Pillole imperative (addComposerPill) perché l'app 0.18.2 non ha addComposerPillItem:
 // una registrazione per agente, seguendo l'elenco agenti come l'esempio local-plugin.
@@ -163,7 +163,12 @@ export function contributeComposerPill(client: PluginClientContext): () => void 
       const remaining = choice?.window.remainingPct ?? null;
       label =
         choice && remaining !== null
-          ? `${Math.round(remaining)}% ${windowTag(choice.window)}`
+          ? `${Math.round(remaining)}% ${
+              // Tempo che manca al rinnovo; la durata della finestra ("7d") solo se non c'è la data.
+              choice.window.resetsAt
+                ? formatRemaining(choice.window.resetsAt, Date.now())
+                : windowTag(choice.window)
+            }`
           : messages.message("common.noData");
       const win = choice?.window;
       const pace =
