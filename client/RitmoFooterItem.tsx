@@ -3,10 +3,10 @@ import { useTranslation } from "@getpaseo/plugin/client";
 import { Icon } from "@getpaseo/plugin/client/ui";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { formatRemaining, paceFor } from "../shared/pace";
+import { formatRemaining, paceColor, paceFor } from "../shared/pace";
 import { messages } from "./i18n";
 import { PaceBar } from "./PaceBar";
-import { SidebarRow, usePosto } from "./posto";
+import { SidebarRow, useMisura } from "./posto";
 import {
   pickFooterWindow,
   useNow,
@@ -48,7 +48,7 @@ function RitmoFooterItem({ theme, openScreen }: PluginSidebarItemProps) {
   const now = useNow(30_000);
   const { refresh } = useRitmoRefresh();
   const [showClock, setShowClock] = useState(false);
-  const posto = usePosto();
+  const misura = useMisura();
 
   const choice = pickFooterWindow(usage.data?.providers ?? [], config);
   const win = choice?.window ?? null;
@@ -78,9 +78,29 @@ function RitmoFooterItem({ theme, openScreen }: PluginSidebarItemProps) {
     refresh();
   };
 
-  if (posto !== "riga") {
-    const icon = choice?.provider.iconSvg ? { svg: choice.provider.iconSvg } : "Gauge";
-    return <SidebarRow icon={icon} label={`${providerName} ${remainingLabel} ${detail}`.trim()} onPress={apri} />;
+  // Dentro il pannello di Gestore plugin: la tessera si svuota come la barra, con lo stesso colore.
+  if (misura !== "riga") {
+    const elapsed = pace?.elapsedPct ?? null;
+    return (
+      <SidebarRow
+        icon={choice?.provider.iconSvg ? { svg: choice.provider.iconSvg } : "Gauge"}
+        label={`${providerName} ${remainingLabel} ${detail}`.trim()}
+        onPress={apri}
+        valore={remainingLabel}
+        nota={detail}
+        {...(used === null
+          ? {}
+          : {
+              livello: Math.max(0, 100 - used) / 100,
+              colore: elapsed === null ? theme.colors.statusSuccess : paceColor(used - elapsed),
+            })}
+        scheda={
+          <View style={{ flexDirection: "row" }}>
+            <PaceBar usedPct={used ?? 0} elapsedPct={elapsed} theme={theme} />
+          </View>
+        }
+      />
+    );
   }
 
   return (
