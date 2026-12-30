@@ -6,6 +6,7 @@ import { Pressable, Text, View } from "react-native";
 import { formatRemaining, paceFor } from "../shared/pace";
 import { messages } from "./i18n";
 import { PaceBar } from "./PaceBar";
+import { SidebarRow, usePosto } from "./posto";
 import {
   pickFooterWindow,
   useNow,
@@ -47,6 +48,7 @@ function RitmoFooterItem({ theme, openScreen }: PluginSidebarItemProps) {
   const now = useNow(30_000);
   const { refresh } = useRitmoRefresh();
   const [showClock, setShowClock] = useState(false);
+  const posto = usePosto();
 
   const choice = pickFooterWindow(usage.data?.providers ?? [], config);
   const win = choice?.window ?? null;
@@ -70,6 +72,17 @@ function RitmoFooterItem({ theme, openScreen }: PluginSidebarItemProps) {
     } else detail = formatRemaining(win.resetsAt, now);
   }
 
+  const apri = () => {
+    openScreen({ screenId: "ritmo" });
+    // Il refresh parte senza await: non ritarda la schermata.
+    refresh();
+  };
+
+  if (posto !== "riga") {
+    const icon = choice?.provider.iconSvg ? { svg: choice.provider.iconSvg } : "Gauge";
+    return <SidebarRow icon={icon} label={`${providerName} ${remainingLabel} ${detail}`.trim()} onPress={apri} />;
+  }
+
   return (
     <View
       style={{
@@ -86,11 +99,7 @@ function RitmoFooterItem({ theme, openScreen }: PluginSidebarItemProps) {
           provider: providerName,
           remaining: remainingPct === null ? t("common.noData") : t("common.remaining", { percent: remainingPct }),
         })}
-        onPress={() => {
-          openScreen({ screenId: "ritmo" });
-          // Il refresh parte senza await: non ritarda la schermata.
-          refresh();
-        }}
+        onPress={apri}
         style={{
           flex: 1,
           flexDirection: "row",
