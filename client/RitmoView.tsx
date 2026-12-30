@@ -1,444 +1,255 @@
 import type { PluginScreenProps } from "@getpaseo/plugin/client";
-import { useTranslation } from "@getpaseo/plugin/client";
-import { Icon, ScrollView } from "@getpaseo/plugin/client/ui";
-import type { ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
-import type {
-  ProviderProblem,
-  ProviderUsage,
-  RitmoError,
-  UsageWindow,
-} from "../shared/contract";
-import { formatRemaining, paceColor, paceFor } from "../shared/pace";
-import { messages } from "./i18n";
+import { ScrollView } from "@getpaseo/plugin/client/ui";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Animated, Pressable, Text, View } from "react-native";
+import type { OtherTool, ProviderUsage, RitmoError } from "../shared/contract";
+import { familyOf, readBalance, readWindow, type Choice } from "../shared/summary";
+import { AccountCard, resetLine, Ritmo } from "./AccountCard";
+import { Icona, Logo, type Forma } from "./icone";
 import { PaceBar } from "./PaceBar";
-import {
-  pickFooterWindow,
-  useNow,
-  useRitmoConfig,
-  useRitmoRefresh,
-  useRitmoUsage,
-  windowTag,
-  type SaveError,
-} from "./useRitmo";
+import { choiceName, plainAmount, useTesti } from "./testi";
+import { Appare, Etichetta, noOutline, Piega, Pulsante, Scheda, squircle, text, useMolla, type Theme } from "./ui";
+import { useRitmo, useRitmoRefresh } from "./useRitmo";
 
-// Schermata completa: una scheda per ogni provider configurato (logo, nome, piano) con tutte
-// le sue finestre di consumo. Il segnaposto a destra di ogni finestra sceglie quale mostrare
-// nella barra in fondo alla sidebar.
-// Scala delle misure: 4/8/12/16/24. Schede con margine 16, stacco fra schede 24,
-// stacco fra finestre 24, gap interno di una finestra 8.
+// Pagina completa: in alto il limite scelto in grande, sotto una scheda per ogni account con tutti i suoi limiti
+// e saldi, poi gli strumenti attivi che un limite non ce l'hanno. Toccare un limite lo mostra nella riga.
 // Tutto il testo viene dalle traduzioni (client/i18n.ts). Il server manda solo codici.
 type Props = Pick<PluginScreenProps, "theme" | "layout">;
-type Theme = PluginScreenProps["theme"];
 
-const TAP_TARGET = 44;
+const MAX_WIDTH = 880;
+const TWO_COLUMNS = 640;
+const STAGGER_MS = 40;
 
 const ERROR_KEY = {
+  usage_off: "error.usage_off",
   not_installed: "error.not_installed",
+  unreachable: "error.unreachable",
   timeout: "error.timeout",
   command_failed: "error.command_failed",
   bad_output: "error.bad_output",
 } as const satisfies Record<RitmoError["code"], string>;
 
-const PROBLEM_KEY = {
-  rate_limited: "problem.rate_limited",
-  expired: "problem.expired",
-  rejected: "problem.rejected",
-  no_quota: "problem.no_quota",
-  unavailable: "problem.unavailable",
-  read_failed: "problem.read_failed",
-} as const satisfies Record<ProviderProblem, string>;
-
-const SAVE_ERROR_KEY = {
-  invalid_file: "config.invalid_file",
-  invalid_input: "config.invalid_input",
-  write_failed: "config.write_failed",
-  save_failed: "common.saveFailed",
-} as const satisfies Record<SaveError, string>;
-
-/** Orario del rinnovo con giorno abbreviato, nella lingua dell'app. */
-function formatClock(resetsAt: string, locale: string): string {
-  return new Date(resetsAt).toLocaleString(locale, {
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-function PinButton({
-  pinned,
-  label,
-  onPress,
-  theme,
-}: {
-  pinned: boolean;
-  label: string;
-  onPress: () => void;
-  theme: Theme;
-}) {
+function Avviso({ theme, icon, title, children, action }: { theme: Theme; icon?: Forma; title: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: pinned }}
-      accessibilityLabel={label}
-      onPress={onPress}
-      hitSlop={8}
-      style={{
-        width: TAP_TARGET,
-        height: TAP_TARGET,
-        marginVertical: -12,
-        marginRight: -12,
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      <Icon
-        name="Pin"
-        size={20}
-        color={pinned ? theme.colors.foreground : theme.colors.foregroundMuted}
-      />
-    </Pressable>
-  );
-}
-
-function WindowBlock({
-  win,
-  now,
-  theme,
-  pinned,
-  onPin,
-}: {
-  win: UsageWindow;
-  now: number;
-  theme: Theme;
-  pinned: boolean;
-  onPin: () => void;
-}) {
-  const { t, locale } = useTranslation(messages);
-  const used = win.usedPct === null ? null : Math.max(0, win.usedPct);
-  const pace = used === null ? null : paceFor(used, win.durationSec ?? 0, win.resetsAt, now);
-  const resetLine = win.resetsAt
-    ? t("card.resetIn", {
-        remaining: formatRemaining(win.resetsAt, now),
-        clock: formatClock(win.resetsAt, locale),
-      })
-    : t("card.resetUnknown");
-  const paceText =
-    pace && pace.diffPct !== null && pace.elapsedPct !== null
-      ? pace.diffPct <= 0
-        ? t("card.aheadOfPace", {
-            percent: Math.round(-pace.diffPct),
-            elapsed: Math.round(pace.elapsedPct),
-          })
-        : t("card.behindPace", {
-            percent: Math.round(pace.diffPct),
-            elapsed: Math.round(pace.elapsedPct),
-          })
-      : null;
-
-  return (
-    <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <Text
-          numberOfLines={1}
-          style={{
-            flex: 1,
-            color: theme.colors.foreground,
-            fontSize: 16,
-            lineHeight: 24,
-            fontWeight: "600",
-          }}
-        >
-          {win.label}
-        </Text>
-        <Text
-          style={{
-            color: theme.colors.foreground,
-            fontSize: 16,
-            lineHeight: 24,
-            fontVariant: ["tabular-nums"],
-          }}
-        >
-          {used === null
-            ? t("common.noData")
-            : t("common.remaining", { percent: Math.round(Math.max(0, 100 - used)) })}
-        </Text>
-        <PinButton
-          pinned={pinned}
-          theme={theme}
-          onPress={onPin}
-          label={
-            pinned
-              ? t("card.pinShown", { label: win.label })
-              : t("card.pinShow", { label: win.label })
-          }
-        />
+    <Scheda theme={theme} style={{ padding: 24, gap: 16 }}>
+      <View style={{ gap: 8 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          {icon ? <Icona name={icon} size={24} color={theme.colors.statusWarning} /> : null}
+          <Text style={[text.title, { flex: 1, color: theme.colors.foreground }]}>{title}</Text>
+        </View>
+        <Text style={[text.body, { color: theme.colors.foregroundMuted }]}>{children}</Text>
       </View>
-      <View style={{ flexDirection: "row" }}>
-        <PaceBar
-          usedPct={used ?? 0}
-          elapsedPct={pace?.elapsedPct ?? null}
-          theme={theme}
-        />
-      </View>
-      <Text style={{ color: theme.colors.foregroundMuted, fontSize: 13, lineHeight: 20 }}>
-        {resetLine}
-      </Text>
-      {paceText ? (
-        <Text
-          style={{
-            color: paceColor(pace?.diffPct ?? 0),
-            fontSize: 14,
-            lineHeight: 20,
-            fontWeight: "600",
-          }}
-        >
-          {paceText}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
-function ProviderCard({
-  provider,
-  now,
-  theme,
-  pinnedWindowId,
-  onPin,
-  onRefresh,
-  refreshing,
-}: {
-  provider: ProviderUsage;
-  now: number;
-  theme: Theme;
-  pinnedWindowId: string | null;
-  onPin: (windowId: string) => void;
-  onRefresh: () => void;
-  refreshing: boolean;
-}) {
-  const { t } = useTranslation(messages);
-  return (
-    <View style={{ backgroundColor: theme.colors.surface1, borderRadius: 16, padding: 16, gap: 24 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        {provider.iconSvg ? (
-          <Icon icon={{ svg: provider.iconSvg }} size={24} color={theme.colors.foreground} />
-        ) : (
-          <Icon name="Gauge" size={24} color={theme.colors.foreground} />
-        )}
-        <Text
-          numberOfLines={1}
-          style={{
-            flexShrink: 1,
-            color: theme.colors.foreground,
-            fontSize: 20,
-            lineHeight: 24,
-            fontWeight: "600",
-          }}
-        >
-          {provider.name}
-        </Text>
-        {provider.plan ? (
-          <View
-            style={{
-              paddingHorizontal: 8,
-              paddingVertical: 4,
-              borderRadius: 12,
-              backgroundColor: theme.colors.surface2,
-            }}
-          >
-            <Text style={{ color: theme.colors.foregroundMuted, fontSize: 13, lineHeight: 16 }}>
-              {provider.plan}
-            </Text>
-          </View>
-        ) : null}
-        {/* Area di tocco 44x44; il margine negativo la riporta dentro il padding 16 della scheda. */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("actions.refresh")}
-          accessibilityState={{ disabled: refreshing }}
-          disabled={refreshing}
-          onPress={onRefresh}
-          style={{
-            marginLeft: "auto",
-            marginRight: -12,
-            marginVertical: -12,
-            width: 44,
-            height: 44,
-            alignItems: "center",
-            justifyContent: "center",
-            opacity: refreshing ? 0.4 : 1,
-          }}
-        >
-          <Icon name="RefreshCw" size={20} color={theme.colors.foregroundMuted} />
-        </Pressable>
-      </View>
-      {provider.problem ? (
-        <Text style={{ color: theme.colors.statusWarning, fontSize: 13, lineHeight: 20 }}>
-          {provider.showingLastReading
-            ? `${t(PROBLEM_KEY[provider.problem])} ${t("problem.lastReading")}`
-            : t(PROBLEM_KEY[provider.problem])}
-        </Text>
-      ) : null}
-      {provider.windows.length === 0 ? (
-        <Text style={{ color: theme.colors.foregroundMuted, fontSize: 14, lineHeight: 20 }}>
-          {t("card.noWindows")}
-        </Text>
-      ) : (
-        provider.windows.map((win) => (
-          <WindowBlock
-            key={win.id}
-            win={win}
-            now={now}
-            theme={theme}
-            pinned={pinnedWindowId === win.id}
-            onPin={() => onPin(win.id)}
-          />
-        ))
-      )}
-    </View>
-  );
-}
-
-function Notice({ title, text, theme, action }: { title: string; text: string; theme: Theme; action?: ReactNode }) {
-  return (
-    <View style={{ backgroundColor: theme.colors.surface1, borderRadius: 16, padding: 16, gap: 16 }}>
-      <Text style={{ color: theme.colors.foreground, fontSize: 16, lineHeight: 24, fontWeight: "600" }}>
-        {title}
-      </Text>
-      <Text style={{ color: theme.colors.foregroundMuted, fontSize: 14, lineHeight: 20 }}>{text}</Text>
       {action}
+    </Scheda>
+  );
+}
+
+function Protagonista({ choice, theme, now, compact }: { choice: Choice; theme: Theme; now: number; compact: boolean }) {
+  const { t, locale } = useTesti();
+  const reading = choice.kind === "window" ? readWindow(choice.window, now) : readBalance(choice.balance);
+  const number = choice.kind === "balance" ? plainAmount(choice.balance, locale) : reading.remainingPct === null ? null : `${Math.round(reading.remainingPct)}%`;
+  const reset = resetLine(choice, reading, t, locale, now);
+  return (
+    <Scheda theme={theme} radius={32} style={{ padding: compact ? 24 : 32, gap: 24 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <Logo svg={choice.provider.iconSvg} size={24} color={theme.colors.foreground} />
+        <Text numberOfLines={2} style={[text.title, { flex: 1, color: theme.colors.foreground }]}>
+          {choice.provider.name}
+          <Text style={{ color: theme.colors.foregroundMuted, fontWeight: "500" }}>{`  ${choiceName(choice, t)}`}</Text>
+        </Text>
+        <Etichetta theme={theme} icon="pin">
+          {t("card.inBar")}
+        </Etichetta>
+      </View>
+      <Text style={{ color: number ? theme.colors.foreground : theme.colors.foregroundMuted, fontSize: number ? 56 : 32, lineHeight: number ? 60 : 40, fontWeight: "700", letterSpacing: -1.5, fontVariant: ["tabular-nums"] }}>
+        {number ?? t("common.noData")}
+      </Text>
+      {choice.kind === "window" || reading.color ? (
+        <View style={{ flexDirection: "row", paddingVertical: 4 }}>
+          <PaceBar reading={reading} theme={theme} height={16} />
+        </View>
+      ) : null}
+      {reading.color || reset ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: 24, rowGap: 8 }}>
+          <Ritmo reading={reading} theme={theme} />
+          {reset ? <Text style={[text.small, { color: theme.colors.foregroundMuted }]}>{reset}</Text> : null}
+        </View>
+      ) : null}
+    </Scheda>
+  );
+}
+
+function Altri({ tools, theme }: { tools: readonly OtherTool[]; theme: Theme }) {
+  const { t } = useTesti();
+  return (
+    <Scheda theme={theme} style={{ padding: 24, gap: 16 }}>
+      <Text style={[text.title, { color: theme.colors.foreground }]}>{t("others.title")}</Text>
+      {tools.map((tool) => (
+        <View key={tool.id} style={{ flexDirection: "row", gap: 12 }}>
+          <View style={{ height: 20, justifyContent: "center" }}>
+            <Logo svg={tool.iconSvg} size={20} color={theme.colors.foregroundMuted} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[text.strong, { color: theme.colors.foreground }]}>{tool.name}</Text>
+            <Text style={[text.small, { color: theme.colors.foregroundMuted }]}>{t(`others.${tool.reason}`)}</Text>
+          </View>
+        </View>
+      ))}
+    </Scheda>
+  );
+}
+
+function Spiegazione({ theme }: { theme: Theme }) {
+  const { t } = useTesti();
+  const [aperta, setAperta] = useState(false);
+  const giro = useMolla(aperta ? 1 : 0);
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: aperta }}
+        onPress={() => setAperta((valore) => !valore)}
+        style={(stato) => [
+          { alignSelf: "flex-start", minHeight: 40, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, backgroundColor: stato.pressed || (stato as { hovered?: boolean }).hovered || (stato as { focused?: boolean }).focused ? theme.colors.surface1 : "transparent" },
+          squircle(12),
+          noOutline,
+        ]}
+      >
+        <Text style={[text.strong, { color: theme.colors.foregroundMuted, fontSize: 14 }]}>{t("explain.title")}</Text>
+        <Animated.View style={{ transform: [{ rotate: giro.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "180deg"] }) }] }}>
+          <Icona name="chevron" size={16} color={theme.colors.foregroundMuted} />
+        </Animated.View>
+      </Pressable>
+      <Piega aperto={aperta}>
+        <View style={{ paddingHorizontal: 12, paddingVertical: 8, gap: 12, maxWidth: 640 }}>
+          <Text style={[text.body, { color: theme.colors.foregroundMuted }]}>{t("explain.bar")}</Text>
+          <Text style={[text.body, { color: theme.colors.foregroundMuted }]}>{t("explain.choose")}</Text>
+          <Text style={[text.body, { color: theme.colors.foregroundMuted }]}>{t("footer.chooseHint")}</Text>
+        </View>
+      </Piega>
     </View>
   );
+}
+
+/** Ogni scheda va nella colonna piu' corta, cosi' non restano buchi. L'ordine lo decide il server. */
+function inColonne(providers: readonly ProviderUsage[], colonne: number): ProviderUsage[][] {
+  const esito = Array.from({ length: colonne }, () => ({ alto: 0, schede: [] as ProviderUsage[] }));
+  for (const provider of providers) {
+    const corta = esito.reduce((a, b) => (b.alto < a.alto ? b : a));
+    corta.schede.push(provider);
+    corta.alto += 2 + provider.windows.length * 3 + provider.balances.length + (provider.problem ? 2 : 0);
+  }
+  return esito.map(({ schede }) => schede);
 }
 
 export function RitmoView({ theme, layout, embedded = false }: Props & { embedded?: boolean }) {
-  const { t } = useTranslation(messages);
-  const usage = useRitmoUsage();
-  const { refresh, refreshing } = useRitmoRefresh();
-  const { config, save, saveError } = useRitmoConfig();
-  const now = useNow();
+  const { t } = useTesti();
+  const { usage, pending, unreachable, choice, choose, configError, now } = useRitmo();
+  const { refresh, refreshIfOld, refreshing, enable, enabling } = useRitmoRefresh();
+  const [width, setWidth] = useState(0);
 
-  const pad = layout.compact ? 16 : 24;
-  const data = usage.data ?? null;
-  const providers = data?.providers ?? [];
-  const choice = pickFooterWindow(providers, config);
+  // Aprire la pagina e' chiedere il dato vero: si rilegge una volta, solo se quello che c'e' non e' recente.
+  const chiesto = useRef(false);
+  useEffect(() => {
+    if (chiesto.current || !usage) return;
+    chiesto.current = true;
+    refreshIfOld();
+  }, [usage, refreshIfOld]);
 
-  const minutesAgo = usage.dataUpdatedAt
-    ? Math.max(0, Math.floor((now - usage.dataUpdatedAt) / 60_000))
-    : null;
-  const updatedText =
-    minutesAgo === null
-      ? t("common.updating")
-      : minutesAgo === 0
-        ? t("common.updatedJustNow")
-        : t("common.updatedMinutesAgo", { minutes: minutesAgo });
+  const providers = usage?.providers ?? [];
+  const code = usage?.error?.code ?? null;
+  const spenta = code === "usage_off";
+  const families = providers.map(({ id }) => familyOf(id));
+  const colonne = inColonne(providers, width >= TWO_COLUMNS ? 2 : 1);
 
-  const retryButton = (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t("common.retryLabel")}
-      onPress={refresh}
-      style={{
-        alignSelf: "flex-start",
-        minHeight: 40,
-        justifyContent: "center",
-        paddingHorizontal: 16,
-        borderRadius: 12,
-        backgroundColor: theme.colors.surface2,
-      }}
-    >
-      <Text style={{ color: theme.colors.foreground, fontSize: 14, lineHeight: 20, fontWeight: "600" }}>
-        {t("common.retry")}
-      </Text>
-    </Pressable>
-  );
+  const minuti = usage ? Math.max(0, Math.floor((now - Date.parse(usage.fetchedAt)) / 60_000)) : 0;
+  const stato = refreshing || pending ? t("common.updating") : minuti === 0 ? t("common.updatedJustNow") : t("common.updatedMinutesAgo", { minutes: minuti });
+  const riprova = <Pulsante theme={theme} primary icon="refresh" label={t("common.retry")} busy={refreshing} onPress={() => refresh()} />;
+  const coda = providers.length > 0 ? ` ${t("state.lastNumbers")}` : "";
 
-  let body: ReactNode;
-  if (providers.length > 0) {
-    body = (
-      <>
-        {providers.map((provider) => (
-          <ProviderCard
-            key={provider.id}
-            provider={provider}
-            now={now}
-            theme={theme}
-            pinnedWindowId={choice?.provider.id === provider.id ? choice.window.id : null}
-            onPin={(windowId) => save({ footer: { providerId: provider.id, windowId } })}
-            onRefresh={refresh}
-            refreshing={refreshing}
-          />
-        ))}
-        {data?.stale && data.error ? (
-          <Text style={{ color: theme.colors.statusWarning, fontSize: 13, lineHeight: 20 }}>
-            {t(ERROR_KEY[data.error.code])}
-          </Text>
-        ) : null}
-        {saveError ? (
-          <Text style={{ color: theme.colors.statusDanger, fontSize: 13, lineHeight: 20 }}>
-            {t(SAVE_ERROR_KEY[saveError])}
-          </Text>
-        ) : null}
-        <View style={{ gap: 12 }}>
-          {/* Icone in una colonna di 16 allineata alla prima riga del testo (lineHeight 20). */}
-          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-            <View style={{ width: 16, height: 20, alignItems: "center", justifyContent: "center" }}>
-              <View
-                style={{
-                  width: 3,
-                  height: 16,
-                  borderRadius: 2,
-                  backgroundColor: theme.colors.foreground,
-                }}
-              />
-            </View>
-            <Text style={{ flex: 1, color: theme.colors.foregroundMuted, fontSize: 13, lineHeight: 20 }}>
-              {t("explain.bar")}
-            </Text>
-          </View>
-          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-            <View style={{ width: 16, height: 20, alignItems: "center", justifyContent: "center" }}>
-              <Icon name="Pin" size={16} color={theme.colors.foregroundMuted} />
-            </View>
-            <Text style={{ flex: 1, color: theme.colors.foregroundMuted, fontSize: 13, lineHeight: 20 }}>
-              {choice
-                ? t("explain.pinNow", {
-                    provider: choice.provider.name,
-                    window: windowTag(choice.window),
-                  })
-                : t("explain.pin")}
-            </Text>
-          </View>
-        </View>
-        <Text style={{ color: theme.colors.foregroundMuted, fontSize: 13, lineHeight: 20 }}>
-          {updatedText}
-        </Text>
-      </>
+  let avviso: ReactNode = null;
+  if (unreachable) {
+    avviso = (
+      <Avviso theme={theme} icon="alert" title={t("state.errorTitle")} action={riprova}>
+        {t("error.host") + coda}
+      </Avviso>
     );
-  } else if (usage.isPending) {
-    body = (
-      <Notice title={t("state.loadingTitle")} text={t("state.loadingText")} theme={theme} />
+  } else if (spenta) {
+    avviso = (
+      <Avviso theme={theme} icon="power" title={t("state.offTitle")} action={<Pulsante theme={theme} primary icon="power" label={t("actions.turnOn")} busy={enabling} onPress={enable} />}>
+        {t("error.usage_off") + coda}
+      </Avviso>
     );
-  } else {
-    body = (
-      <Notice
-        title={t("state.errorTitle")}
-        text={data?.error ? t(ERROR_KEY[data.error.code]) : t("state.errorText")}
-        theme={theme}
-        action={retryButton}
-      />
+  } else if (code) {
+    avviso = (
+      <Avviso theme={theme} icon="alert" title={t("state.errorTitle")} action={riprova}>
+        {t(ERROR_KEY[code]) + coda}
+      </Avviso>
+    );
+  } else if (pending) {
+    avviso = (
+      <Avviso theme={theme} title={t("state.loadingTitle")}>
+        {t("state.loadingText")}
+      </Avviso>
+    );
+  } else if (providers.length === 0) {
+    avviso = (
+      <Avviso theme={theme} title={t("state.emptyTitle")} action={riprova}>
+        {t("state.emptyText")}
+      </Avviso>
     );
   }
 
-  // Dentro il popover della pillola Paseo gestisce scorrimento e margini: niente ScrollView.
-  if (embedded) return <View style={{ gap: 24 }}>{body}</View>;
+  const body = (
+    <View onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)} style={{ width: "100%", maxWidth: MAX_WIDTH, alignSelf: "center", gap: 16 }}>
+      {avviso ? null : (
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
+          <Text style={[text.small, { flex: 1, color: theme.colors.foregroundMuted }]}>{stato}</Text>
+          <Pulsante theme={theme} icon="refresh" label={t("actions.refresh")} busy={refreshing} onPress={() => refresh()} />
+        </View>
+      )}
+      {avviso ? <Appare key={code ?? (unreachable ? "host" : "vuoto")}>{avviso}</Appare> : null}
+      {configError ? <Text style={[text.small, { color: theme.colors.statusDanger }]}>{t(`config.${configError}`)}</Text> : null}
+      {choice ? (
+        <Appare>
+          <Protagonista choice={choice} theme={theme} now={now} compact={layout.compact || embedded} />
+        </Appare>
+      ) : null}
+      {width > 0 && providers.length > 0 ? (
+        <View style={{ flexDirection: "row", gap: 16, alignItems: "flex-start" }}>
+          {colonne.map((schede, colonna) => (
+            <View key={colonna} style={{ flex: 1, minWidth: 0, gap: 16 }}>
+              {schede.map((provider, riga) => (
+                <Appare key={provider.id} ritardo={(riga * 2 + colonna + 1) * STAGGER_MS}>
+                  <AccountCard
+                    provider={provider}
+                    selectedId={choice?.provider.id === provider.id ? choice.id : null}
+                    onSelect={choose}
+                    onRefresh={() => refresh(provider.id)}
+                    refreshing={refreshing}
+                    showAccount={families.filter((family) => family === familyOf(provider.id)).length > 1}
+                    theme={theme}
+                    now={now}
+                  />
+                </Appare>
+              ))}
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {usage && usage.others.length > 0 && !spenta ? (
+        <Appare ritardo={(providers.length + 1) * STAGGER_MS}>
+          <Altri tools={usage.others} theme={theme} />
+        </Appare>
+      ) : null}
+      {providers.length > 0 ? <Spiegazione theme={theme} /> : null}
+    </View>
+  );
 
+  // Dentro il pannello della pillola Paseo gestisce scorrimento e margini: niente ScrollView.
+  if (embedded) return body;
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: theme.colors.surface0 }}
-      contentContainerStyle={{ padding: pad, gap: 24 }}
-    >
+    <ScrollView style={{ flex: 1, backgroundColor: theme.colors.surface0 }} contentContainerStyle={{ padding: layout.compact ? 16 : 24, paddingBottom: 48 }}>
       {body}
     </ScrollView>
   );

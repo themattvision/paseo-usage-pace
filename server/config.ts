@@ -14,7 +14,8 @@ import {
   type RitmoConfigResult,
 } from "../shared/contract";
 
-const CONFIG_PATH = join(homedir(), ".paseo", "plugin-data", "usage-pace", "config.json");
+export const DATA_DIR = join(homedir(), ".paseo", "plugin-data", "usage-pace");
+const CONFIG_PATH = join(DATA_DIR, "config.json");
 const LEGACY_CONFIG_PATH = join(homedir(), ".paseo", "plugin-data", "ritmo-consumo", "config.json");
 const DEFAULT_CONFIG: RitmoConfig = { footer: null };
 

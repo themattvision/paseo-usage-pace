@@ -5,17 +5,20 @@ import type {
   PluginClientContext,
 } from "@getpaseo/plugin/client";
 import { useRpc, useTranslation } from "@getpaseo/plugin/client";
-import { Icon, Modal } from "@getpaseo/plugin/client/ui";
+import { Modal } from "@getpaseo/plugin/client/ui";
 import type { PluginText } from "@getpaseo/plugin";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { Platform, View } from "react-native";
-import { formatRemaining, meshColors, paceColor, paceFor } from "../shared/pace";
+import { meshColors } from "../shared/pace";
+import { pickChoice, readWindow } from "../shared/summary";
 import { paintReportRpc, ritmoConfigGetRpc, ritmoUsageRpc } from "../shared/contract";
-import { messages } from "./i18n";
+import { localeOf, messages } from "./i18n";
+import { Logo } from "./icone";
 import { MeshFill } from "./MeshFill";
 import { paintNativePill, type PillFrame } from "./native";
 import { RitmoView } from "./RitmoView";
-import { pickFooterWindow, windowTag } from "./useRitmo";
+import { shortValue } from "./testi";
+import { onRitmoChange } from "./useRitmo";
 import { paintPill, PILL_TEXT } from "./web";
 
 // Pillola sopra il box della chat di ogni agente: "63% 3d 4h" (rimanente e tempo al rinnovo della finestra
@@ -41,10 +44,6 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 const getState = () => state;
-
-function ProviderIcon({ svg, size, color }: { svg: string | null; size: number; color: string }) {
-  return svg ? <Icon icon={{ svg }} size={size} color={color} /> : <Icon name="Gauge" size={size} color={color} />;
-}
 
 /**
  * Icona della pillola, che colora in pastello TUTTA la pillola: sul web aggiunge un fondo al pulsante
@@ -75,7 +74,7 @@ function PaceIcon({ color, iconSvg, size, fallback }: { color: string | null; ic
       ) : null}
       {/* View propria con zIndex: il logo resta sopra il fondo. */}
       <View style={{ zIndex: 1 }}>
-        <ProviderIcon svg={iconSvg} size={orb ? 10 : size} color={color ? PILL_TEXT : fallback} />
+        <Logo svg={iconSvg} size={orb ? 10 : size} color={color ? PILL_TEXT : fallback} />
       </View>
     </View>
   );
@@ -155,34 +154,15 @@ export function contributeComposerPill(client: PluginClientContext): () => void 
 
   const refresh = async () => {
     try {
-      const [usage, config] = await Promise.all([
-        client.rpc(ritmoUsageRpc, {}),
-        client.rpc(ritmoConfigGetRpc, {}),
-      ]);
-      const choice = pickFooterWindow(usage.providers, config.config);
-      const remaining = choice?.window.remainingPct ?? null;
-      label =
-        choice && remaining !== null
-          ? `${Math.round(remaining)}% ${
-              // Tempo che manca al rinnovo; la durata della finestra ("7d") solo se non c'è la data.
-              choice.window.resetsAt
-                ? formatRemaining(choice.window.resetsAt, Date.now())
-                : windowTag(choice.window)
-            }`
-          : messages.message("common.noData");
-      const win = choice?.window;
-      const pace =
-        win && win.usedPct !== null
-          ? paceFor(Math.max(0, win.usedPct), win.durationSec ?? 0, win.resetsAt, Date.now())
-          : null;
-      // L'etichetta della pillola la colora l'app: il colore del ritmo va nel tondino dell'icona.
-      setState({
-        iconSvg: choice?.provider.iconSvg ?? null,
-        color:
-          pace && pace.diffPct !== null && pace.elapsedPct !== null
-            ? paceColor(pace.diffPct)
-            : null,
-      });
+      const [usage, config] = await Promise.all([client.rpc(ritmoUsageRpc, {}), client.rpc(ritmoConfigGetRpc, {})]);
+      const now = Date.now();
+      const choice = pickChoice(usage.providers, config.config);
+      const off = usage.error?.code === "usage_off";
+      const short = choice && !off ? shortValue(choice, now, localeOf(client.i18n.locale)) : null;
+      label = short ? `${short.value} ${short.note}`.trim() : messages.message(off ? "short.usage_off" : "common.noData");
+      // L'etichetta della pillola la colora l'app: il colore va nel fondo. Senza dati nessun colore.
+      const reading = choice?.kind === "window" ? readWindow(choice.window, now) : null;
+      setState({ iconSvg: choice?.provider.iconSvg ?? null, color: short ? (reading?.color ?? null) : null });
     } catch {
       // Lettura fallita: resta l'ultima etichetta buona, si riprova al giro dopo.
       return;
@@ -193,6 +173,7 @@ export function contributeComposerPill(client: PluginClientContext): () => void 
 
   void refresh();
   const timer = setInterval(() => void refresh(), REFRESH_MS);
+  const stopListening = onRitmoChange(() => void refresh());
 
   void client.paseo.agents
     .list({ subscribe: {}, signal: lifetime.signal })
@@ -219,6 +200,7 @@ export function contributeComposerPill(client: PluginClientContext): () => void 
   return () => {
     stopped = true;
     clearInterval(timer);
+    stopListening();
     lifetime.abort();
     for (const pill of pills.values()) pill.remove();
     pills.clear();

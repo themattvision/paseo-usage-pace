@@ -24,11 +24,11 @@
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test shared/pace.test.ts server/command.test.ts client/native.test.ts"
+    "test": "node --experimental-strip-types --test shared/pace.test.ts server/command.test.ts server/report.test.ts shared/summary.test.ts client/native.test.ts client/i18n.test.ts"
   },
   "devDependencies": {
-    "@getpaseo/client": "0.18.2",
-    "@getpaseo/plugin": "0.18.2",
+    "@getpaseo/client": "^0.23.0",
+    "@getpaseo/plugin": "^0.23.0",
     "@tanstack/react-query": "^5.90.11",
     "@types/node": "^22.20.5",
     "@types/react": "~19.2.0",

@@ -6,12 +6,14 @@ A better usage meter for Paseo: remaining-usage bars for every provider with a p
 
 ## What is different
 
-- The bar shows the remaining usage and empties as you use the limit.
+- Claude, Codex, OpenRouter, Antigravity, OpenCode Go and every other provider that Paseo can read, in one place. Active tools that report no limit are listed as such, never with made-up numbers.
+- The bar shows the remaining usage and empties as you use the limit. Without data there is no bar, only the reason.
 - The pace marker shows where you should be with an even consumption up to the reset. The color follows your pace: green with margin, yellow close to the marker, red below it.
 - The time to the renewal is shown next to the bar. Tap it to see the exact reset time.
-- All providers, and the window you choose to pin at the bottom of the sidebar, are in one place.
+- Right-click the line in the sidebar (long press on a phone), or tap a limit in the page, to choose which limit or balance it shows. The pill above the chat follows the same choice.
+- If one provider does not answer, the others stay visible and that one keeps its last reading with its time. If usage reading is turned off in Paseo, the page says so and turns it back on with one button.
 
-<img src="assets/usage-pace-screen.png" width="360" alt="Usage Pace full screen">
+<img src="assets/usage-pace-screen.png" width="720" alt="Usage Pace full screen">
 
 ## Install
 
@@ -21,11 +23,16 @@ paseo plugin install github:themattvision/paseo-usage-pace
 
 ## Languages
 
-English, Italian, Spanish, French, German, Portuguese, Japanese, Simplified Chinese, Korean, Russian, Dutch, Polish and Turkish. The translations have not been reviewed by native speakers.
+English, Italian, Spanish, French, German, Portuguese, Japanese, Simplified Chinese, Korean, Russian, Dutch, Polish and Turkish. When Paseo has no translation for the language of the device (Italian, German, Dutch, Polish, Turkish) and is therefore in English, the plugin uses the language of the device. The translations have not been reviewed by native speakers.
 
 ## How it works
 
-The plugin runs `paseo usage ls --json` and reads the usage data that Paseo already collects for each provider. It does not read any credentials and does not call the providers directly.
+The plugin reads the usage data that Paseo already collects for each provider, through the Paseo SDK or, on older versions, by running `paseo usage ls --json`. It adds two sources that Paseo does not have.
+
+- OpenRouter. It finds the OpenRouter keys already configured in your Paseo providers or in OpenCode and asks `openrouter.ai` for the limit, the credit and the spending of each key. The key is sent only to OpenRouter.
+- Codex started with a custom command. It runs that same command as `app-server`, asks it for the limits and closes it.
+
+The last reading is saved on the computer that runs the daemon, without e-mail addresses or keys.
 
 ## License
 

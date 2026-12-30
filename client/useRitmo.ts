@@ -1,21 +1,25 @@
 import { useRpc } from "@getpaseo/plugin/client";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import {
-  ritmoConfigGetRpc,
-  ritmoConfigSetRpc,
-  ritmoUsageRpc,
-  type ConfigErrorCode,
-  type ProviderUsage,
-  type RitmoConfig,
-  type UsageWindow,
-} from "../shared/contract";
+import { useCallback, useEffect, useState } from "react";
+import { ritmoConfigGetRpc, ritmoConfigSetRpc, ritmoEnableRpc, ritmoUsageRpc, type RitmoConfigResult, type RitmoUsage } from "../shared/contract";
+import { pickChoice, type Choice } from "../shared/summary";
 
-// Hook condivisi dalla riga in fondo alla sidebar e dalla schermata completa: stessa
-// chiave di cache, quindi una sola lettura ogni minuto per tutti e due.
+// Hook condivisi da riga, menu, pillola e pagina: stessa cache, quindi una sola lettura al minuto per tutti.
 const REFRESH_MS = 60_000;
 const USAGE_KEY = ["usage-pace", "usage"] as const;
 const CONFIG_KEY = ["usage-pace", "config"] as const;
+const REFRESH_KEY = ["usage-pace", "refresh"] as const;
+const ENABLE_KEY = ["usage-pace", "enable"] as const;
+
+// La pillola sopra la chat vive fuori da React: qui sa subito che la scelta o i dati sono cambiati.
+const changed = new Set<() => void>();
+export function onRitmoChange(listener: () => void): () => void {
+  changed.add(listener);
+  return () => void changed.delete(listener);
+}
+const announce = () => {
+  for (const listener of [...changed]) listener();
+};
 
 export function useRitmoUsage() {
   const fetchUsage = useRpc(ritmoUsageRpc);
@@ -27,104 +31,102 @@ export function useRitmoUsage() {
   });
 }
 
-const REFRESH_MUTATION_KEY = ["usage-pace", "refresh"] as const;
+/** Un numero letto da poco non si richiede di nuovo: troppe letture vicine fanno scattare i limiti dei fornitori. */
+function isOld(usage: RitmoUsage | undefined): boolean {
+  const now = Date.now();
+  if (!usage) return true;
+  return usage.providers.some(({ readAt, retryAt, problem }) => {
+    if (retryAt && Date.parse(retryAt) > now) return false;
+    return problem === "not_checked" || !readAt || now - Date.parse(readAt) > REFRESH_MS;
+  });
+}
 
 /**
- * Lettura manuale: chiede a Paseo di rileggere (force), poi mette il risultato nella stessa
- * cache di useRitmoUsage, cosi' riga in fondo e schermata si aggiornano insieme.
- * La chiave della mutation e' condivisa: `refreshing` e il blocco del doppio tocco valgono
- * anche tra un'istanza e l'altra dell'hook (riga in sidebar e schermata).
- * Errori: restano i dati attuali, nessun messaggio grezzo.
+ * Lettura manuale: chiede ai fornitori un dato nuovo e lo mette nella cache comune, cosi' riga e pagina si
+ * aggiornano insieme. `refreshing` e il blocco del doppio tocco valgono fra tutte le istanze.
  */
 export function useRitmoRefresh() {
   const fetchUsage = useRpc(ritmoUsageRpc);
+  const enableUsage = useRpc(ritmoEnableRpc);
   const queryClient = useQueryClient();
-  const mutation = useMutation({
-    mutationKey: REFRESH_MUTATION_KEY,
-    mutationFn: () => fetchUsage({ force: true }),
-    onSuccess: (data) => {
-      queryClient.setQueryData(USAGE_KEY, data);
-    },
-  });
-  const refreshing = useIsMutating({ mutationKey: REFRESH_MUTATION_KEY }) > 0;
-  const refresh = () => {
-    if (queryClient.isMutating({ mutationKey: REFRESH_MUTATION_KEY }) > 0) return;
-    mutation.mutate();
+  const store = (data: RitmoUsage) => {
+    queryClient.setQueryData(USAGE_KEY, data);
+    announce();
   };
-  return { refresh, refreshing };
+  const read = useMutation({
+    mutationKey: REFRESH_KEY,
+    mutationFn: (providerId?: string) => fetchUsage({ force: true, ...(providerId ? { providerId } : {}) }),
+    onSuccess: store,
+    // Il computer non risponde: lo dice la lettura normale, con il suo errore.
+    onError: () => void queryClient.invalidateQueries({ queryKey: USAGE_KEY }),
+  });
+  const enable = useMutation({ mutationKey: ENABLE_KEY, mutationFn: () => enableUsage({}), onSuccess: store });
+  const busy = () => queryClient.isMutating({ mutationKey: REFRESH_KEY }) > 0;
+  const refresh = (providerId?: string) => {
+    if (!busy()) read.mutate(providerId);
+  };
+  return {
+    refresh,
+    refreshIfOld: () => {
+      const usage = queryClient.getQueryData<RitmoUsage>(USAGE_KEY);
+      if (usage?.error?.code !== "usage_off" && isOld(usage)) refresh();
+    },
+    refreshing: useIsMutating({ mutationKey: REFRESH_KEY }) > 0,
+    enable: () => enable.mutate(),
+    enabling: useIsMutating({ mutationKey: ENABLE_KEY }) > 0,
+  };
 }
 
-/** Errore di salvataggio: codice del server, oppure "save_failed" se la chiamata stessa e' fallita. */
-export type SaveError = ConfigErrorCode | "save_failed";
-
+/** La scelta di cosa mostrare, salvata in un posto solo: la usano riga, tasto destro, pillola e pagina. */
 export function useRitmoConfig() {
   const getConfig = useRpc(ritmoConfigGetRpc);
   const setConfig = useRpc(ritmoConfigSetRpc);
   const queryClient = useQueryClient();
-  const query = useQuery({
-    queryKey: CONFIG_KEY,
-    queryFn: () => getConfig({}),
-    staleTime: Infinity,
-  });
+  const query = useQuery({ queryKey: CONFIG_KEY, queryFn: () => getConfig({}), staleTime: Infinity });
   const mutation = useMutation({
-    mutationFn: (next: RitmoConfig) => setConfig(next),
+    mutationFn: (choice: Choice) => setConfig({ footer: { providerId: choice.provider.id, windowId: choice.id } }),
+    // Si vede subito, senza aspettare il salvataggio; se fallisce torna com'era.
+    onMutate: (choice) => {
+      const before = queryClient.getQueryData<RitmoConfigResult>(CONFIG_KEY);
+      queryClient.setQueryData<RitmoConfigResult>(CONFIG_KEY, { config: { footer: { providerId: choice.provider.id, windowId: choice.id } }, error: null });
+      return before;
+    },
     onSuccess: (result) => {
       queryClient.setQueryData(CONFIG_KEY, result);
+      announce();
     },
+    onError: (_error, _choice, before) => queryClient.setQueryData(CONFIG_KEY, before),
   });
-  const saveError: SaveError | null =
-    mutation.data?.error?.code ?? (mutation.isError ? "save_failed" : null);
   return {
     config: query.data?.config ?? { footer: null },
-    save: (next: RitmoConfig) => mutation.mutate(next),
-    saving: mutation.isPending,
-    saveError,
+    choose: (choice: Choice) => mutation.mutate(choice),
+    configError: mutation.data?.error?.code ?? (mutation.isError ? ("save_failed" as const) : (query.data?.error?.code ?? null)),
+  };
+}
+
+/** Dati, scelta e ora corrente insieme: tutto cio' che serve per disegnare. */
+export function useRitmo() {
+  const query = useRitmoUsage();
+  const { config, choose, configError } = useRitmoConfig();
+  const usage = query.data ?? null;
+  return {
+    usage,
+    pending: query.isPending,
+    unreachable: query.isError,
+    choice: pickChoice(usage?.providers ?? [], config),
+    choose,
+    configError,
+    now: useNow(),
   };
 }
 
 /** Un'ora corrente che si aggiorna da sola, per ricalcolare il ritmo senza nuove letture. */
 export function useNow(intervalMs = 30_000): number {
   const [now, setNow] = useState(() => Date.now());
+  const tick = useCallback(() => setNow(Date.now()), []);
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), intervalMs);
+    const timer = setInterval(tick, intervalMs);
     return () => clearInterval(timer);
-  }, [intervalMs]);
+  }, [intervalMs, tick]);
   return now;
-}
-
-export interface FooterChoice {
-  provider: ProviderUsage;
-  window: UsageWindow;
-}
-
-/** La finestra scelta dall'utente, altrimenti la piu' corta del primo provider che ne ha una. */
-export function pickFooterWindow(
-  providers: readonly ProviderUsage[],
-  config: RitmoConfig,
-): FooterChoice | null {
-  if (config.footer) {
-    const provider = providers.find((p) => p.id === config.footer?.providerId);
-    const window = provider?.windows.find((w) => w.id === config.footer?.windowId);
-    if (provider && window) return { provider, window };
-  }
-  // Ordine fisso per nome (Claude, Codex...), cosi' la scelta di default non cambia da sola.
-  const ordered = [...providers].sort((a, b) => a.name.localeCompare(b.name));
-  for (const provider of ordered) {
-    if (provider.windows.length === 0) continue;
-    const sorted = [...provider.windows].sort(
-      (a, b) => (a.durationSec ?? Number.MAX_SAFE_INTEGER) - (b.durationSec ?? Number.MAX_SAFE_INTEGER),
-    );
-    return { provider, window: sorted[0] as UsageWindow };
-  }
-  return null;
-}
-
-/** Etichetta breve della durata: "5h", "7d". Senza durata, la prima parola dell'etichetta. */
-export function windowTag(win: UsageWindow): string {
-  const sec = win.durationSec;
-  if (sec !== null) {
-    if (sec % 86400 === 0) return `${sec / 86400}d`;
-    if (sec % 3600 === 0) return `${sec / 3600}h`;
-  }
-  return win.label.split(" ")[0] ?? win.label;
 }

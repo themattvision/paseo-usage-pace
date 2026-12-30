@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 
-// SOLO WEB (app desktop e browser): dipinge l'INTERA pillola con un mesh gradient animato.
+// SOLO WEB (app desktop e browser). In fondo il tasto destro della riga. Qui sotto: dipinge l'INTERA pillola con un mesh gradient animato.
 // L'API dei plugin fino a Paseo 0.19.1 lascia disegnare solo l'icona 16x16, quindi qui si risale
 // dal nodo della nostra icona al pulsante che la contiene e gli si aggiunge un fondo. Dipende dal
 // DOM dell'app: se il pulsante non si trova si torna null e resta il tondino. Sui telefoni nativi
@@ -76,4 +76,22 @@ export function paintPill(node: unknown, colors: readonly [string, string, strin
     mesh.remove();
     pill.removeAttribute(ATTR);
   };
+}
+
+interface ContextEvent {
+  preventDefault(): void;
+  stopPropagation(): void;
+}
+
+/** Tasto destro su un nodo. Sui telefoni nativi non c'e': li' la stessa cosa la fa la pressione lunga. */
+export function onRightClick(node: unknown, handler: () => void): (() => void) | undefined {
+  if (Platform.OS !== "web" || !node) return undefined;
+  const element = node as { addEventListener(name: string, f: (event: ContextEvent) => void): void; removeEventListener(name: string, f: (event: ContextEvent) => void): void };
+  const listener = (event: ContextEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    handler();
+  };
+  element.addEventListener("contextmenu", listener);
+  return () => element.removeEventListener("contextmenu", listener);
 }

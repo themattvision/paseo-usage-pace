@@ -1,175 +1,128 @@
 import type { PluginSidebarItemProps } from "@getpaseo/plugin/client";
-import { useTranslation } from "@getpaseo/plugin/client";
-import { Icon } from "@getpaseo/plugin/client/ui";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { formatRemaining, paceColor, paceFor } from "../shared/pace";
-import { messages } from "./i18n";
+import { choicesOf, readBalance, readWindow } from "../shared/summary";
+import { Logo } from "./icone";
 import { PaceBar } from "./PaceBar";
 import { SidebarRow, useMisura } from "./posto";
-import {
-  pickFooterWindow,
-  useNow,
-  useRitmoConfig,
-  useRitmoRefresh,
-  useRitmoUsage,
-  windowTag,
-} from "./useRitmo";
+import { Scelta } from "./Scelta";
+import { choiceName, clockOf, missingReason, shortValue, useTesti } from "./testi";
+import { noOutline, squircle } from "./ui";
+import { useRitmo, useRitmoRefresh } from "./useRitmo";
+import { onRightClick } from "./web";
 
-// Riga compatta in fondo alla sidebar: logo del provider scelto, barra del RIMANENTE della
-// finestra scelta con la lineetta del ritmo, percentuale rimasta e, accanto, quanto manca al
-// rinnovo (es. "1h 18m"). Il tocco sulla scritta a destra alterna il tempo che manca e l'orario
-// del rinnovo; il tocco su icona e barra apre la schermata completa.
-// La finestra si sceglie nella schermata completa.
-// Misure dalla scala 4/8/12/16: margini 16, gap 12, barra 8, tocco alto almeno 44.
-// Non usa SidebarRow: il suo slot "trailing" non si allarga, quindi la barra restava corta
-// e il testo usciva dal bordo destro (screenshot dell'utente del 15 novembre 2026).
+// Riga compatta in fondo alla sidebar: logo, barra del RIMANENTE con la lineetta del ritmo, percentuale e tempo
+// al rinnovo (es. "63% 1h 18m"). Il tocco sulla scritta alterna tempo che manca e orario, il tocco su icona e
+// barra apre la pagina, tasto destro o pressione lunga aprono la scelta di cosa mostrare.
+// Senza un numero al posto della barra c'e' il motivo.
+// Misure dalla scala 4/8/12/16. Non usa SidebarRow da sola: il suo "trailing" non si allarga, quindi la barra
+// restava corta e il testo usciva dal bordo destro (screenshot dell'utente del 15 novembre 2026).
 const ICON_SIZE = 20; // stessa misura delle icone delle altre righe della sidebar
 const TAP_TARGET = 44;
 
-const SHORT_WINDOW_SEC = 24 * 60 * 60;
-
-/**
- * Orario del rinnovo nella lingua dell'app. Finestre brevi (fino a 24 ore, come la sessione da
- * 5 ore): solo l'ora, il giorno e' ovvio. Finestre lunghe (settimanali): con il giorno.
- */
-function formatResetClock(resetsAt: string, durationSec: number | null, locale: string): string {
-  const reset = new Date(resetsAt);
-  const time = reset.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
-  if (durationSec !== null && durationSec <= SHORT_WINDOW_SEC) return time;
-  const day = reset.toLocaleDateString(locale, { weekday: "short" });
-  return `${day} ${time}`;
-}
-
-function RitmoFooterItem({ theme, openScreen }: PluginSidebarItemProps) {
-  const { t, locale } = useTranslation(messages);
-  const usage = useRitmoUsage();
-  const { config } = useRitmoConfig();
-  const now = useNow(30_000);
-  const { refresh } = useRitmoRefresh();
+export function RitmoFooterItem({ theme, openScreen, openPopover }: PluginSidebarItemProps) {
+  const { t, locale } = useTesti();
+  const { usage, unreachable, choice, choose, now } = useRitmo();
+  const { refreshIfOld } = useRitmoRefresh();
   const [showClock, setShowClock] = useState(false);
   const misura = useMisura();
+  const row = useRef<View>(null);
 
-  const choice = pickFooterWindow(usage.data?.providers ?? [], config);
-  const win = choice?.window ?? null;
-  const used = win?.usedPct ?? null;
-  const pace =
-    win && used !== null
-      ? paceFor(Math.max(0, used), win.durationSec ?? 0, win.resetsAt, now)
-      : null;
-  // Si mostra quanto RIMANE (la barra si svuota), non quanto e' stato consumato.
-  const remainingPct = used === null ? null : Math.round(Math.max(0, 100 - used));
-  const remainingLabel = remainingPct === null ? t("common.noData") : `${remainingPct}%`;
-  const providerName = choice?.provider.name ?? t("footer.fallbackProvider");
-
-  let detail = "";
-  if (win && used !== null) {
-    if (!win.resetsAt) detail = windowTag(win);
-    else if (showClock) {
-      detail = t("footer.atTime", {
-        time: formatResetClock(win.resetsAt, win.durationSec, locale),
-      });
-    } else detail = formatRemaining(win.resetsAt, now);
-  }
+  const reading = choice ? (choice.kind === "window" ? readWindow(choice.window, now) : readBalance(choice.balance)) : null;
+  // Con la lettura spenta il numero resterebbe fermo per sempre: si dice quello, non un dato vecchio.
+  const short = choice && usage?.error?.code !== "usage_off" ? shortValue(choice, now, locale) : null;
+  const reason = short ? null : missingReason(usage, unreachable, choice, t);
+  const provider = choice?.provider ?? null;
+  const resetsAt = choice?.kind === "window" ? choice.window.resetsAt : null;
+  const detail = showClock && resetsAt ? t("footer.atTime", { time: clockOf(resetsAt, locale, now) }) : (short?.note ?? "");
+  const label = t("footer.label", { provider: provider?.name ?? t("footer.title"), remaining: reason ?? `${short?.value ?? ""} ${detail}`.trim() });
 
   const apri = () => {
     openScreen({ screenId: "ritmo" });
-    // Il refresh parte senza await: non ritarda la schermata.
-    refresh();
+    refreshIfOld();
   };
+  const scegli = () => openPopover(Scelta);
+  const daSola = misura === "riga";
+  const ultimaScelta = useRef(scegli);
+  ultimaScelta.current = scegli;
+  useEffect(() => (daSola ? onRightClick(row.current, () => ultimaScelta.current()) : undefined), [daSola]);
 
-  // Dentro il pannello di Gestore plugin: la tessera si svuota come la barra, con lo stesso colore.
-  if (misura !== "riga") {
-    const elapsed = pace?.elapsedPct ?? null;
+  // Dentro il pannello di Gestore plugin: la tessera si svuota come la barra, con lo stesso colore, e le scelte
+  // stanno nel suo menu del tasto destro. I nomi delle voci devono essere diversi fra loro.
+  if (!daSola) {
     return (
       <SidebarRow
-        icon={choice?.provider.iconSvg ? { svg: choice.provider.iconSvg } : "Gauge"}
-        label={`${providerName} ${remainingLabel} ${detail}`.trim()}
+        icon={provider?.iconSvg ? { svg: provider.iconSvg } : "Gauge"}
+        label={label}
         onPress={apri}
-        valore={remainingLabel}
-        nota={detail}
-        {...(used === null
-          ? {}
-          : {
-              livello: Math.max(0, 100 - used) / 100,
-              colore: elapsed === null ? theme.colors.statusSuccess : paceColor(used - elapsed),
-            })}
+        valore={short?.value}
+        nota={reason ?? detail}
+        {...(short && reading?.color && reading.remainingPct !== null ? { livello: reading.remainingPct / 100, colore: reading.color } : {})}
+        menu={{
+          titolo: t("footer.choose"),
+          voci: (usage?.providers ?? []).flatMap((item) =>
+            choicesOf(item).map((option) => ({
+              nome: `${item.name}, ${choiceName(option, t)}`,
+              icona: "Gauge",
+              segno: provider?.id === item.id && choice?.id === option.id,
+              onPress: () => choose(option),
+            })),
+          ),
+        }}
         scheda={
           <View style={{ flexDirection: "row" }}>
-            <PaceBar usedPct={used ?? 0} elapsedPct={elapsed} theme={theme} />
+            <PaceBar reading={short ? reading : null} theme={theme} />
           </View>
         }
       />
     );
   }
 
+  const evidenza = (stato: { pressed: boolean }) =>
+    stato.pressed || (stato as { hovered?: boolean }).hovered || (stato as { focused?: boolean }).focused ? theme.colors.surface2 : "transparent";
+
   return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        alignSelf: "stretch",
-        paddingHorizontal: 16,
-        gap: 12,
-      }}
-    >
+    <View ref={row} style={{ flexDirection: "row", alignItems: "center", alignSelf: "stretch", paddingHorizontal: 8 }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t("footer.label", {
-          provider: providerName,
-          remaining: remainingPct === null ? t("common.noData") : t("common.remaining", { percent: remainingPct }),
-        })}
+        accessibilityLabel={label}
+        accessibilityHint={t("footer.choose")}
         onPress={apri}
-        style={{
-          flex: 1,
-          flexDirection: "row",
-          alignItems: "center",
-          minHeight: TAP_TARGET,
-          gap: 12,
-        }}
+        onLongPress={scegli}
+        style={(stato) => [
+          { flex: 1, flexDirection: "row", alignItems: "center", minHeight: TAP_TARGET, gap: 12, paddingHorizontal: 8, backgroundColor: evidenza(stato) },
+          squircle(12),
+          noOutline,
+        ]}
       >
-        {choice?.provider.iconSvg ? (
-          <Icon
-            icon={{ svg: choice.provider.iconSvg }}
-            size={ICON_SIZE}
-            color={theme.colors.foregroundMuted}
-          />
+        <Logo svg={provider?.iconSvg} size={ICON_SIZE} color={theme.colors.foregroundMuted} />
+        {reason ? (
+          <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, lineHeight: 20, color: theme.colors.foregroundMuted }}>
+            {reason}
+          </Text>
+        ) : reading?.color ? (
+          <PaceBar reading={reading} theme={theme} />
         ) : (
-          <Icon name="Gauge" size={ICON_SIZE} color={theme.colors.foregroundMuted} />
+          // Un saldo senza un totale non ha una barra: si vede il suo nome.
+          <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, lineHeight: 20, color: theme.colors.foregroundMuted }}>
+            {choice ? choiceName(choice, t) : ""}
+          </Text>
         )}
-        <PaceBar
-          usedPct={used ?? 0}
-          elapsedPct={pace?.elapsedPct ?? null}
-          theme={theme}
-        />
       </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={showClock ? t("footer.showRemaining") : t("footer.showClock")}
-        onPress={() => {
-          setShowClock((value) => !value);
-          refresh();
-        }}
-        style={{ minHeight: TAP_TARGET, justifyContent: "center" }}
-      >
-        <Text
-          numberOfLines={1}
-          style={{
-            textAlign: "right",
-            fontSize: 16,
-            lineHeight: 24,
-            fontVariant: ["tabular-nums"],
-            color: theme.colors.foreground,
-          }}
+      {short ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={showClock ? t("footer.showRemaining") : t("footer.showClock")}
+          onPress={() => setShowClock((value) => !value)}
+          onLongPress={scegli}
+          style={(stato) => [{ minHeight: TAP_TARGET, justifyContent: "center", paddingHorizontal: 8, backgroundColor: evidenza(stato) }, squircle(12), noOutline]}
         >
-          {remainingLabel}
-          {detail ? (
-            <Text style={{ color: theme.colors.foregroundMuted }}>{` ${detail}`}</Text>
-          ) : null}
-        </Text>
-      </Pressable>
+          <Text numberOfLines={1} style={{ textAlign: "right", fontSize: 16, lineHeight: 24, fontVariant: ["tabular-nums"], color: theme.colors.foreground }}>
+            {short.value}
+            {detail ? <Text style={{ color: theme.colors.foregroundMuted }}>{` ${detail}`}</Text> : null}
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
-
-export { RitmoFooterItem };

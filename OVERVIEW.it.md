@@ -4,33 +4,42 @@ Ritmo consumo mostra quanto resta di ogni limite di consumo dei provider AI e se
 
 ## Come funziona
 
-Paseo raccoglie già i dati di consumo per ogni provider. Ritmo consumo legge gli stessi dati. Non legge nessuna credenziale e non chiama direttamente i provider. Legge i dati eseguendo il comando `paseo usage ls`. Riusa l'ultima lettura per 30 secondi e, se una nuova lettura fallisce, mantiene l'ultima lettura valida.
+Paseo raccoglie già i dati di consumo per ogni provider e Ritmo consumo legge gli stessi dati. Aggiunge due fonti che Paseo non ha.
+
+- OpenRouter. Trova le chiavi OpenRouter già configurate nei provider di Paseo o in OpenCode e chiede a openrouter.ai il limite, il credito e la spesa di ogni chiave. La chiave viene mandata solo a OpenRouter.
+- Codex avviato con un comando personalizzato. Esegue lo stesso comando come `app-server`, gli chiede i limiti e lo chiude.
+
+Riusa l'ultima lettura per 30 secondi. Se un provider non risponde, resta il suo ultimo dato buono con la sua ora e gli altri si vedono lo stesso. L'ultima lettura è salvata sul computer che esegue il daemon, senza indirizzi email né chiavi.
 
 ## Cosa mostra
 
+- Claude, Codex, OpenRouter, Antigravity, OpenCode Go e ogni altro provider che Paseo sa leggere. I profili con lo stesso account contano una volta sola. Gli strumenti attivi che non comunicano un limite sono elencati come tali.
 - Una barra per ogni finestra di consumo. La barra parte piena e si svuota man mano che usi il limite. La parte piena è ciò che resta.
 - La lineetta del ritmo: un segno sottile sulla barra. Indica dove sarebbe il rimanente se consumassi il limite a ritmo uniforme fino al rinnovo.
 - Il tempo al rinnovo, e l'orario esatto quando tocchi la riga.
 - Una schermata completa con tutti i provider e tutte le finestre, ognuna con la sua barra, la sua lineetta e il suo conto alla rovescia.
-- Una riga in fondo alla sidebar con la finestra che scegli, la percentuale rimasta e il tempo al rinnovo.
-- Un pulsante di aggiornamento su ogni scheda provider rilegge subito il consumo. Anche toccare la riga in sidebar lo aggiorna.
+- I saldi, come il credito OpenRouter o i crediti Codex, in cifre.
+- Una riga in fondo alla sidebar con il limite o il saldo che scegli, quanto ne resta e il tempo al rinnovo. Si sceglie con il tasto destro sulla riga, con una pressione lunga sul telefono, o toccando un limite nella pagina. La pillola sopra la chat segue la stessa scelta.
+- Un pulsante di aggiornamento per tutto e uno per ogni provider.
+- Quando la lettura dei consumi è spenta in Paseo, un avviso e un pulsante che la riaccende. Cambia l'impostazione di Paseo `daemon.usage.enabled` e non serve riavviare.
 
-Colori: la barra segue il tuo ritmo. È verde quando hai almeno 5 punti di margine sulla lineetta (o non hai consumato niente a inizio finestra), sfuma verso il giallo man mano che ti avvicini, è gialla quando sei in pari e diventa rossa quando sei sotto, con il tratto mancante sbiadito. Tutta la pillola sopra la chat è riempita con un mesh gradient pastello animato di quel colore; se l'app non lo permette, il gradiente resta nell'icona.
+Colori: la barra segue il tuo ritmo. È verde finché non superi la lineetta, vira al giallo quando la superi e al rosso quando la superi di molto, con il tratto mancante sbiadito. Senza dati non c'è né barra né colore. Tutta la pillola sopra la chat è riempita con un mesh gradient pastello animato di quel colore; se l'app non lo permette, il gradiente resta nell'icona.
 
 ## Lingue
 
-Inglese, italiano, spagnolo, francese, tedesco, portoghese, giapponese, cinese semplificato, coreano, russo, olandese, polacco e turco.
+Inglese, italiano, spagnolo, francese, tedesco, portoghese, giapponese, cinese semplificato, coreano, russo, olandese, polacco e turco. Quando Paseo è in inglese perché non ha la lingua del dispositivo, il plugin usa quella del dispositivo.
 
 ## Requisiti
 
-- Paseo 0.13.0 o successivo.
-- Il comando `paseo` con il sottocomando `usage ls` deve essere nel PATH, oppure in `~/.local/bin`, `/opt/homebrew/bin` o `/usr/local/bin`.
+- Paseo 0.18.2 o successivo.
+- Sulle versioni di Paseo senza i consumi nell'SDK serve il comando `paseo` con il sottocomando `usage ls`. Il plugin trova quello incluso nell'app desktop su macOS, Windows e Linux, oppure quello nel PATH, in `~/.local/bin`, `/opt/homebrew/bin` o `/usr/local/bin`.
 - La riga integrata di consumo in sidebar mostra le stesse informazioni. Per evitare due righe, disattiva "Summary in sidebar" in Settings > Usage.
 
 ## Limiti noti
 
 - Le traduzioni non sono state riviste da madrelingua.
-- Se il comando `paseo` non può essere eseguito, il plugin mostra un errore al posto dei dati di consumo.
+- Uno strumento che non comunica un limite, come OpenCode senza OpenCode Go, non ha un numero.
+- Antigravity si legge solo quando lo chiedi, perché la lettura avvia il comando di Antigravity.
 
 ## Come si differenzia da quello integrato
 
