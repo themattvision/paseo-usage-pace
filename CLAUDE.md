@@ -28,7 +28,8 @@ Plugin Paseo (id runtime `usage-pace`) che mostra il consumo dei provider AI (Cl
 - Con `--json` il comando `paseo` scrive la causa vera su STDOUT anche quando esce con errore. Leggere solo stderr dava un generico "command failed".
 - CODEX CHE NON COMPARE. La fonte di Paseo non conosce i Codex avviati con un comando personalizzato, e Paseo passa `scope.launch` solo alle sue fonti, mai a quelle dei plugin. Per questo `server/codex.ts` legge il comando dalla configurazione, lo avvia come `app-server`, chiede i limiti e lo chiude. Se Paseo legge gia' lo stesso account la nostra voce sparisce (`withoutDuplicates`).
 - PROFILI CON LO STESSO ACCOUNT non sono consumi diversi: stanno in "Lo usano insieme" sulla stessa scheda (`toolIds`).
-- ANTIGRAVITY si legge solo su richiesta (`refresh: manual`), perche' la lettura avvia `agy`. Senza accesso risponde "Authentication required".
+- ANTIGRAVITY si legge solo su richiesta (`refresh: manual`), perche' la lettura avvia `agy`. Senza accesso risponde "Authentication required". TRAPPOLA, l'accesso fatto via SSH finisce in un file e Paseo non lo vede (usa il Portachiavi della sessione grafica): `agy` da SSH funziona e la pagina no. L'accesso si fa da un terminale di Paseo su quel computer (`paseo terminal create`, `send-keys`, `capture`).
+- CLAUDE SCADUTO su un computer dove non si usa da ore: il permesso dura circa 8 ore e lo rinnova solo Claude Code. Basta una chat o `claude -p` li', `claude auth status` non lo rinnova.
 - OPENCODE senza OpenCode Go non comunica alcun limite: sta fra gli strumenti senza limite, mai un numero inventato.
 - `~/.paseo/config.json` contiene chiavi: mai stamparlo ne' scriverlo nei log. La chiave OpenRouter va solo a openrouter.ai.
 - Per vedere la pagina di un computer preciso si apre `https://app.paseo.sh/h/<serverId>/plugin/usage-pace/surface/ritmo`; dalla riga in fondo l'app puo' aprire quella di un altro computer collegato.
