@@ -8,7 +8,7 @@ import { contributeComposerPill } from "./client/composerPill";
 // I titoli sono messaggi tradotti (PluginText): l'app li mostra nella lingua corrente.
 export default function contribute(client: PluginClientContext) {
   client.addScreen({ id: "ritmo", title: messages.message("screen.title"), Component: RitmoView });
-  const togliVoce = aggiungiVoce(client, "fondo", { chiave: "usage-pace", nome: "Consumo dei modelli", icona: "Gauge", scheda: true }, {
+  const togliVoce = aggiungiVoce(client, "fondo", { chiave: "usage-pace", nome: "Consumo", icona: "Gauge", cosa: "Quanto ti resta da usare dei modelli prima del rinnovo, e se stai correndo troppo.", scheda: true }, {
     id: "ritmo",
     title: messages.message("footer.title"),
     Component: RitmoFooterItem,

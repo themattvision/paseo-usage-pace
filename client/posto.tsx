@@ -21,6 +21,7 @@ export interface Voce {
   chiave: string; // unica fra tutti i plugin
   nome: string;
   icona: string; // nome Lucide
+  cosa: string; // a cosa serve, in una frase: compare fermandosi sopra col mouse
   scheda?: boolean; // ha un'interfaccia sua, quindi anche la misura grande
 }
 
