@@ -2,7 +2,7 @@
 
 A better usage meter for Paseo: remaining-usage bars for every provider with a pace marker, a countdown to renewal and a full usage screen.
 
-![Usage Pace compared with the built-in meter](assets/usage-pace-comparison.png)
+<img src="assets/usage-pace-screen.png" width="720" alt="Usage Pace full screen">
 
 ## What is different
 
@@ -13,7 +13,7 @@ A better usage meter for Paseo: remaining-usage bars for every provider with a p
 - Pin as many limits and balances as you like, one line each. Right-click a line in the sidebar (long press on a phone), or tap a limit in the page, to add or remove them. Right-click a limit to show only that one, then bring the others back. The pill above each chat shows the pinned limit of the tool running that chat.
 - If one provider does not answer, the others stay visible and that one keeps its last reading with its time. If usage reading is turned off in Paseo, the page says so and turns it back on with one button.
 
-<img src="assets/usage-pace-screen.png" width="720" alt="Usage Pace full screen">
+<img src="assets/usage-pace-footer.png" width="312" alt="Three pinned limits in the sidebar"> <img src="assets/usage-pace-menu.png" width="420" alt="Menu to pin limits">
 
 ## Install
 
@@ -32,7 +32,7 @@ The plugin reads the usage data that Paseo already collects for each provider, t
 - OpenRouter. It finds the OpenRouter keys already configured in your Paseo providers or in OpenCode and asks `openrouter.ai` for the limit, the credit and the spending of each key. The key is sent only to OpenRouter.
 - Codex started with a custom command. It runs that same command as `app-server`, asks it for the limits and closes it.
 
-The last reading is saved on the computer that runs the daemon, without e-mail addresses or keys.
+The last reading and the limits you pin are saved in `~/.paseo/plugin-data/usage-pace` on the computer that runs the daemon, without e-mail addresses or keys.
 
 ## License
 

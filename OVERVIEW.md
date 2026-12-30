@@ -9,7 +9,9 @@ Paseo already collects usage data for each provider, and Usage Pace reads the sa
 - OpenRouter: it finds the OpenRouter keys already configured in your Paseo providers or in OpenCode and asks openrouter.ai for the limit, the credit and the spending of each key. The key is sent only to OpenRouter.
 - Codex started with a custom command: it runs that same command as `app-server`, asks it for the limits and closes it.
 
-It reuses the last reading for 30 seconds. If one provider fails, that one keeps its last good numbers with their time and the others stay visible. The last reading is saved on the computer that runs the daemon, without e-mail addresses or keys.
+It reuses the last reading for 30 seconds. If one provider fails, that one keeps its last good numbers with their time and the others stay visible.
+
+On the computer that runs the daemon it writes two files in `~/.paseo/plugin-data/usage-pace`: `last.json` with the last reading, without e-mail addresses or keys, and `config.json` with the limits you pin. A choice saved by the first version in `ritmo-consumo` is copied there once.
 
 ## What it shows
 

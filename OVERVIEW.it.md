@@ -9,7 +9,9 @@ Paseo raccoglie già i dati di consumo per ogni provider e Ritmo consumo legge g
 - OpenRouter. Trova le chiavi OpenRouter già configurate nei provider di Paseo o in OpenCode e chiede a openrouter.ai il limite, il credito e la spesa di ogni chiave. La chiave viene mandata solo a OpenRouter.
 - Codex avviato con un comando personalizzato. Esegue lo stesso comando come `app-server`, gli chiede i limiti e lo chiude.
 
-Riusa l'ultima lettura per 30 secondi. Se un provider non risponde, resta il suo ultimo dato buono con la sua ora e gli altri si vedono lo stesso. L'ultima lettura è salvata sul computer che esegue il daemon, senza indirizzi email né chiavi.
+Riusa l'ultima lettura per 30 secondi. Se un provider non risponde, resta il suo ultimo dato buono con la sua ora e gli altri si vedono lo stesso.
+
+Sul computer che esegue il daemon scrive due file in `~/.paseo/plugin-data/usage-pace`, `last.json` con l'ultima lettura, senza indirizzi email né chiavi, e `config.json` con i limiti che fissi. Una scelta salvata dalla prima versione in `ritmo-consumo` viene copiata lì una volta.
 
 ## Cosa mostra
 
