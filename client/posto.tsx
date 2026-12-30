@@ -25,6 +25,12 @@ export interface Voce {
   scheda?: boolean; // ha un'interfaccia sua, quindi anche la misura grande
 }
 
+// Scelte proprie del plugin, aggiunte al menu del tasto destro.
+export interface MenuVoce {
+  titolo: string;
+  voci: { nome: string; icona: string; segno?: boolean; onPress(): void }[];
+}
+
 // Quello che una voce mostra in questo momento.
 export interface Vivo {
   icon?: unknown;
@@ -36,6 +42,7 @@ export interface Vivo {
   nota?: string | undefined; // una o due parole che lo spiegano
   livello?: number | undefined; // da 0 a 1, riempie la tessera
   colore?: string | undefined;
+  menu?: MenuVoce | undefined;
   scheda?: ReactNode; // interfaccia propria, senza hook dei plugin dentro: si disegna nel pannello
 }
 
@@ -93,17 +100,17 @@ export function useMisura(): Misura | "riga" {
   return useSyncExternalStore(ascolta, leggi, leggi);
 }
 
-type PropsRiga = ComponentProps<typeof ui.SidebarRow> & Pick<Vivo, "valore" | "nota" | "livello" | "colore" | "scheda">;
+type PropsRiga = ComponentProps<typeof ui.SidebarRow> & Pick<Vivo, "valore" | "nota" | "livello" | "colore" | "menu" | "scheda">;
 
 // Al posto di quella di Paseo.
-export function SidebarRow({ valore, nota, livello, colore, scheda, ...riga }: PropsRiga) {
+export function SidebarRow({ valore, nota, livello, colore, menu, scheda, ...riga }: PropsRiga) {
   const chiave = useContext(Contesto);
   const mio = useRef<Vivo | null>(null);
   // A ogni disegno del plugin il pannello riceve la versione aggiornata.
   useEffect(() => {
     if (chiave === null) return;
     const { icon, label, active, onPress, trailing } = riga as Vivo;
-    const vivo: Vivo = { icon, label, active, onPress, trailing, valore, nota, livello, colore, scheda };
+    const vivo: Vivo = { icon, label, active, onPress, trailing, valore, nota, livello, colore, menu, scheda };
     mio.current = vivo;
     registro().vivi.set(chiave, vivo);
     avvisa();
