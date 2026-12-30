@@ -1,8 +1,8 @@
 import { useRpc } from "@getpaseo/plugin/client";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
-import { ritmoConfigGetRpc, ritmoConfigSetRpc, ritmoEnableRpc, ritmoUsageRpc, type RitmoConfigResult, type RitmoUsage } from "../shared/contract";
-import { pickChoice, type Choice } from "../shared/summary";
+import { ritmoConfigGetRpc, ritmoConfigSetRpc, ritmoEnableRpc, ritmoUsageRpc, type RitmoConfig, type RitmoConfigResult, type RitmoUsage } from "../shared/contract";
+import { allPins, onlyPin, togglePin, viewOf, type Choice } from "../shared/summary";
 
 // Hook condivisi da riga, menu, pillola e pagina: stessa cache, quindi una sola lettura al minuto per tutti.
 const REFRESH_MS = 60_000;
@@ -10,6 +10,8 @@ const USAGE_KEY = ["usage-pace", "usage"] as const;
 const CONFIG_KEY = ["usage-pace", "config"] as const;
 const REFRESH_KEY = ["usage-pace", "refresh"] as const;
 const ENABLE_KEY = ["usage-pace", "enable"] as const;
+const SAVE_KEY = ["usage-pace", "save"] as const;
+const NO_PINS: RitmoConfig = { footer: null, pins: [], solo: false };
 
 // La pillola sopra la chat vive fuori da React: qui sa subito che la scelta o i dati sono cambiati.
 const changed = new Set<() => void>();
@@ -77,44 +79,47 @@ export function useRitmoRefresh() {
   };
 }
 
-/** La scelta di cosa mostrare, salvata in un posto solo: la usano riga, tasto destro, pillola e pagina. */
-export function useRitmoConfig() {
+/** I fissati, salvati in un posto solo: li usano riga, tasto destro, pillola e pagina. */
+function useRitmoConfig() {
   const getConfig = useRpc(ritmoConfigGetRpc);
   const setConfig = useRpc(ritmoConfigSetRpc);
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: CONFIG_KEY, queryFn: () => getConfig({}), staleTime: Infinity });
   const mutation = useMutation({
-    mutationFn: (choice: Choice) => setConfig({ footer: { providerId: choice.provider.id, windowId: choice.id } }),
-    // Si vede subito, senza aspettare il salvataggio; se fallisce torna com'era.
-    onMutate: (choice) => {
-      const before = queryClient.getQueryData<RitmoConfigResult>(CONFIG_KEY);
-      queryClient.setQueryData<RitmoConfigResult>(CONFIG_KEY, { config: { footer: { providerId: choice.provider.id, windowId: choice.id } }, error: null });
-      return before;
-    },
+    mutationKey: SAVE_KEY,
+    // Uno alla volta, nell'ordine dei tocchi: con tocchi veloci vince sempre l'ultimo.
+    scope: { id: SAVE_KEY.join() },
+    mutationFn: (config: RitmoConfig) => setConfig(config),
+    // Si vede subito, senza aspettare il salvataggio; se fallisce torna cio' che e' salvato davvero.
+    onMutate: (config) => queryClient.setQueryData<RitmoConfigResult>(CONFIG_KEY, { config, error: null }),
     onSuccess: (result) => {
-      queryClient.setQueryData(CONFIG_KEY, result);
+      // Una risposta con altri tocchi in coda e' gia' vecchia.
+      if (queryClient.isMutating({ mutationKey: SAVE_KEY }) <= 1) queryClient.setQueryData(CONFIG_KEY, result);
       announce();
     },
-    onError: (_error, _choice, before) => queryClient.setQueryData(CONFIG_KEY, before),
+    onError: () => void queryClient.invalidateQueries({ queryKey: CONFIG_KEY }),
   });
   return {
-    config: query.data?.config ?? { footer: null },
-    choose: (choice: Choice) => mutation.mutate(choice),
+    config: query.data?.config ?? NO_PINS,
+    change: (next: (config: RitmoConfig) => RitmoConfig) => mutation.mutate(next(queryClient.getQueryData<RitmoConfigResult>(CONFIG_KEY)?.config ?? NO_PINS)),
     configError: mutation.data?.error?.code ?? (mutation.isError ? ("save_failed" as const) : (query.data?.error?.code ?? null)),
   };
 }
 
-/** Dati, scelta e ora corrente insieme: tutto cio' che serve per disegnare. */
+/** Dati, fissati e ora corrente insieme: tutto cio' che serve per disegnare. */
 export function useRitmo() {
   const query = useRitmoUsage();
-  const { config, choose, configError } = useRitmoConfig();
+  const { config, change, configError } = useRitmoConfig();
   const usage = query.data ?? null;
+  const providers = usage?.providers ?? [];
   return {
     usage,
     pending: query.isPending,
     unreachable: query.isError,
-    choice: pickChoice(usage?.providers ?? [], config),
-    choose,
+    ...viewOf(providers, config),
+    toggle: (choice: Choice) => change((saved) => togglePin(providers, saved, choice)),
+    only: (choice: Choice) => change((saved) => onlyPin(providers, saved, choice)),
+    showAll: () => change(allPins),
     configError,
     now: useNow(),
   };

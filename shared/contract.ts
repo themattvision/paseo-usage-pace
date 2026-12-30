@@ -56,6 +56,8 @@ export const ProviderUsageSchema = z.object({
   account: z.string().nullable(),
   // Strumenti configurati in Paseo che consumano questo stesso limite.
   tools: z.array(z.string()),
+  // Gli stessi, con l'id di Paseo: dicono quale limite consuma una chat.
+  toolIds: z.array(z.string()).default([]),
   windows: z.array(UsageWindowSchema),
   balances: z.array(UsageBalanceSchema),
 });
@@ -95,15 +97,17 @@ export const RitmoUsageSchema = z.object({
 });
 export type RitmoUsage = z.infer<typeof RitmoUsageSchema>;
 
-// Configurazione: cosa mostrare nella riga in fondo e nella pillola. Null vuol dire default della UI.
-// Un saldo si salva come windowId "balance:<id>".
+// Configurazione: cosa mostrare nella riga in fondo, nella pillola e in alto nella pagina.
+// `pins` sono i fissati, nell'ordine in cui si vedono. Con `solo` si vede soltanto `footer`, gli altri restano
+// fissati e tornano. I file scritti prima dei fissati hanno solo `footer`, che vale come unico fissato; null e
+// nessun fissato vuol dire default della UI. Un saldo si salva come windowId "balance:<id>".
+export const PinSchema = z.object({ providerId: z.string().min(1), windowId: z.string().min(1) });
+export type Pin = z.infer<typeof PinSchema>;
+
 export const RitmoConfigSchema = z.object({
-  footer: z
-    .object({
-      providerId: z.string().min(1),
-      windowId: z.string().min(1),
-    })
-    .nullable(),
+  footer: PinSchema.nullable(),
+  pins: z.array(PinSchema).max(100).default([]),
+  solo: z.boolean().default(false),
 });
 export type RitmoConfig = z.infer<typeof RitmoConfigSchema>;
 

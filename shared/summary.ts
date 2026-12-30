@@ -1,6 +1,6 @@
 // Cosa mostrare di un limite: numeri, ritmo e colore, uguali per riga in fondo, pillola e pagina.
 // Funzioni pure. Un colore nullo vuol dire "nessun dato": mai verde, il verde e' solo per cio' che va bene.
-import type { ProviderUsage, RitmoConfig, UsageBalance, UsageWindow } from "./contract.ts";
+import type { ProviderUsage, Pin, RitmoConfig, UsageBalance, UsageWindow } from "./contract.ts";
 import { paceColor, paceFor, RED_START } from "./pace.ts";
 
 export interface Reading {
@@ -72,21 +72,19 @@ const shortest = (choices: Choice[]): Choice | null =>
   })[0] ?? null;
 
 /**
- * La scelta salvata. Se quell'account o quella finestra in questo momento non ci sono (Claude toglie la finestra
- * da 5 ore quando non e' in uso, un account nuovo cambia id) si resta sullo stesso fornitore; senza una scelta,
- * il limite piu' corto del primo fornitore che ne ha uno, in ordine fisso per nome.
+ * Un fissato. Se quell'account o quella finestra in questo momento non ci sono (Claude toglie la finestra da 5 ore
+ * quando non e' in uso, un account nuovo cambia id) si resta sullo stesso fornitore.
  */
-export function pickChoice(providers: readonly ProviderUsage[], config: RitmoConfig): Choice | null {
-  const saved = config.footer;
-  if (saved) {
-    const family = providers.filter(({ id }) => familyOf(id) === familyOf(saved.providerId));
-    const provider = providers.find(({ id }) => id === saved.providerId) ?? family.find((p) => choicesOf(p).length > 0);
-    if (provider) {
-      const choices = choicesOf(provider);
-      const found = choices.find(({ id }) => id === saved.windowId) ?? shortest(choices);
-      if (found) return found;
-    }
-  }
+function resolve(providers: readonly ProviderUsage[], pin: Pin): Choice | null {
+  const family = providers.filter(({ id }) => familyOf(id) === familyOf(pin.providerId));
+  const provider = providers.find(({ id }) => id === pin.providerId) ?? family.find((p) => choicesOf(p).length > 0);
+  if (!provider) return null;
+  const choices = choicesOf(provider);
+  return choices.find(({ id }) => id === pin.windowId) ?? shortest(choices);
+}
+
+/** Senza fissati, il limite piu' corto del primo fornitore che ne ha uno, in ordine fisso per nome. */
+function fallback(providers: readonly ProviderUsage[]): Choice | null {
   const ordered = [...providers].sort((a, b) => a.name.localeCompare(b.name));
   for (const kind of ["window", "balance"] as const) {
     for (const provider of ordered) {
@@ -95,4 +93,53 @@ export function pickChoice(providers: readonly ProviderUsage[], config: RitmoCon
     }
   }
   return null;
+}
+
+const pinOf = (choice: Choice): Pin => ({ providerId: choice.provider.id, windowId: choice.id });
+export const sameChoice = (a: Choice | null, b: Choice | null) => a !== null && b !== null && a.id === b.id && a.provider.id === b.provider.id;
+export const includesChoice = (list: readonly Choice[], choice: Choice) => list.some((item) => sameChoice(item, choice));
+
+/** I fissati salvati con cio' che mostrano adesso. Il salvato non si riscrive quando una finestra manca per un po'. */
+function savedPins(providers: readonly ProviderUsage[], { pins, footer }: RitmoConfig): { pin: Pin; choice: Choice | null }[] {
+  const saved = (pins.length > 0 ? pins : footer ? [footer] : []).map((pin) => ({ pin, choice: resolve(providers, pin) }));
+  if (saved.some(({ choice }) => choice)) return saved;
+  const choice = fallback(providers);
+  return choice ? [...saved, { pin: pinOf(choice), choice }] : saved;
+}
+
+export type View = { shown: Choice[]; pinned: Choice[]; solo: boolean };
+
+/** `shown` e' cio' che si vede adesso, `pinned` tutti i fissati. Sono diversi solo in modalita' "solo questo". */
+export function viewOf(providers: readonly ProviderUsage[], config: RitmoConfig): View {
+  const pinned: Choice[] = [];
+  for (const { choice } of savedPins(providers, config)) if (choice && !includesChoice(pinned, choice)) pinned.push(choice);
+  const one = config.solo && config.footer && pinned.length > 1 ? resolve(providers, config.footer) : null;
+  return one ? { shown: [one], pinned, solo: true } : { shown: pinned, pinned, solo: false };
+}
+
+/**
+ * Fissa o toglie. Quando se ne vede uno solo un tocco non toglie mai: riporta tutti, con quello toccato.
+ * L'ultimo rimasto non si toglie, la riga non resta mai vuota.
+ */
+export function togglePin(providers: readonly ProviderUsage[], config: RitmoConfig, choice: Choice): RitmoConfig {
+  const saved = savedPins(providers, config);
+  const { pinned, solo } = viewOf(providers, config);
+  const removing = !solo && pinned.length > 1 && includesChoice(pinned, choice);
+  const pins = removing ? saved.filter((item) => !sameChoice(item.choice, choice)).map(({ pin }) => pin) : saved.map(({ pin }) => pin);
+  if (!includesChoice(pinned, choice)) pins.push(pinOf(choice));
+  return { footer: pins[0] ?? null, pins, solo: false };
+}
+
+/** Si vede solo questo. Se non era fissato lo diventa, cosi' resta anche quando tornano gli altri. */
+export function onlyPin(providers: readonly ProviderUsage[], config: RitmoConfig, choice: Choice): RitmoConfig {
+  const pins = savedPins(providers, config).map(({ pin }) => pin);
+  if (!includesChoice(viewOf(providers, config).pinned, choice)) pins.push(pinOf(choice));
+  return { footer: pinOf(choice), pins, solo: pins.length > 1 };
+}
+
+export const allPins = (config: RitmoConfig): RitmoConfig => ({ ...config, footer: config.pins[0] ?? config.footer, solo: false });
+
+/** Sopra una chat, fra quelli in vista, il consumo dello strumento che la fa girare; altrimenti il primo. */
+export function choiceForAgent(shown: readonly Choice[], agentProvider: string): Choice | null {
+  return shown.find(({ provider }) => provider.toolIds.includes(agentProvider)) ?? shown.find(({ provider }) => familyOf(provider.id) === familyOf(agentProvider)) ?? shown[0] ?? null;
 }

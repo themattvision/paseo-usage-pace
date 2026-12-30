@@ -19,7 +19,7 @@ Riusa l'ultima lettura per 30 secondi. Se un provider non risponde, resta il suo
 - Il tempo al rinnovo, e l'orario esatto quando tocchi la riga.
 - Una schermata completa con tutti i provider e tutte le finestre, ognuna con la sua barra, la sua lineetta e il suo conto alla rovescia.
 - I saldi, come il credito OpenRouter o i crediti Codex, in cifre.
-- Una riga in fondo alla sidebar con il limite o il saldo che scegli, quanto ne resta e il tempo al rinnovo. Si sceglie con il tasto destro sulla riga, con una pressione lunga sul telefono, o toccando un limite nella pagina. La pillola sopra la chat segue la stessa scelta.
+- Una riga in fondo alla sidebar per ogni limite o saldo che fissi, con quanto ne resta e il tempo al rinnovo. Ne fissi quanti ne vuoi con il tasto destro sulla riga, con una pressione lunga sul telefono, o toccando un limite nella pagina. Il tasto destro su un limite mostra solo quello, finché non fai tornare gli altri. La pillola sopra ogni chat mostra il limite fissato dello strumento che la fa girare, oppure il primo.
 - Un pulsante di aggiornamento per tutto e uno per ogni provider.
 - Quando la lettura dei consumi è spenta in Paseo, un avviso e un pulsante che la riaccende. Cambia l'impostazione di Paseo `daemon.usage.enabled` e non serve riavviare.
 

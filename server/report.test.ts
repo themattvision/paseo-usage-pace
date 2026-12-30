@@ -45,6 +45,7 @@ test("window length comes from durationSeconds, profiles on the same account are
   assert.deepEqual(provider.tools, ["Claude"]);
   const codex = toProvider(entry({ id: "codex-command:x", sourceId: "codex-command", sourceLabel: "Codex", providerInstances: [], report: { status: "available", windows: [] } }), configured);
   assert.deepEqual(codex.tools, ["Codex", "Risparmio"]);
+  assert.equal(codex.toolIds.length, 2);
 });
 
 test("a failing provider keeps its last good numbers and their time", () => {

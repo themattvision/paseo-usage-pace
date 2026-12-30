@@ -10,7 +10,7 @@ A better usage meter for Paseo: remaining-usage bars for every provider with a p
 - The bar shows the remaining usage and empties as you use the limit. Without data there is no bar, only the reason.
 - The pace marker shows where you should be with an even consumption up to the reset. The color follows your pace: green with margin, yellow close to the marker, red below it.
 - The time to the renewal is shown next to the bar. Tap it to see the exact reset time.
-- Right-click the line in the sidebar (long press on a phone), or tap a limit in the page, to choose which limit or balance it shows. The pill above the chat follows the same choice.
+- Pin as many limits and balances as you like, one line each. Right-click a line in the sidebar (long press on a phone), or tap a limit in the page, to add or remove them. Right-click a limit to show only that one, then bring the others back. The pill above each chat shows the pinned limit of the tool running that chat.
 - If one provider does not answer, the others stay visible and that one keeps its last reading with its time. If usage reading is turned off in Paseo, the page says so and turns it back on with one button.
 
 <img src="assets/usage-pace-screen.png" width="720" alt="Usage Pace full screen">

@@ -140,6 +140,7 @@ export function toProvider(entry: Entry, configured: readonly ConfiguredProvider
   const last = entry.lastSuccessful?.report.status === "available" ? entry.lastSuccessful : null;
   const shown = live ?? last?.report ?? null;
   const name = entry.sourceLabel?.trim() || entry.sourceId;
+  const ids = [...toolIds(entry, configured)];
   return {
     id: entry.id,
     name,
@@ -151,7 +152,8 @@ export function toProvider(entry: Entry, configured: readonly ConfiguredProvider
     retryAt: (live ? null : (entry.report?.retryAt ?? entry.refreshDeferred?.retryAt)) ?? null,
     manual: entry.refresh === "manual",
     account: entry.account?.label ?? null,
-    tools: [...toolIds(entry, configured)].map((id) => names.get(id) ?? (id === familyOf(entry.id) ? name : id)),
+    toolIds: ids,
+    tools: ids.map((id) => names.get(id) ?? (id === familyOf(entry.id) ? name : id)),
     windows: (shown?.windows ?? []).map(toWindow),
     balances: (shown?.balances ?? []).map(toBalance),
   };

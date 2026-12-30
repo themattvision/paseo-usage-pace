@@ -19,7 +19,7 @@ It reuses the last reading for 30 seconds. If one provider fails, that one keeps
 - The time until the reset, and the exact reset time when you tap the line.
 - A full screen with every provider and every usage window, each with its own bar, pace marker and reset countdown.
 - Balances, such as OpenRouter credit or Codex credits, as amounts.
-- A line at the bottom of the sidebar with the limit or balance you choose, its remaining amount and the time until the reset. Choose it with a right-click on the line, a long press on a phone, or a tap on a limit in the page. The pill above the chat follows the same choice.
+- A line at the bottom of the sidebar for each limit or balance you pin, with its remaining amount and the time until the reset. Pin as many as you like with a right-click on the line, a long press on a phone, or a tap on a limit in the page. A right-click on a limit shows only that one until you bring the others back. The pill above each chat shows the pinned limit of the tool running that chat, or the first one.
 - A refresh button for everything and one for each provider.
 - When usage reading is turned off in Paseo, a message and a button that turns it back on. This changes the Paseo setting `daemon.usage.enabled` and needs no restart.
 

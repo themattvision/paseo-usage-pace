@@ -15,7 +15,10 @@ const resources = {
       showRemaining: "Show time until reset",
       atTime: "at {{time}}",
       choose: "Show in the bar",
-      chooseHint: "The row in the sidebar and the pill above the chat use the same choice.",
+      chooseHint: "The pill above the chat shows the one for the tool running that chat, or the first of the list.",
+      menuHint: "Tap to add or remove. Right-click, or press and hold on a phone, to show only that one.",
+      only: "Only {{label}}",
+      all: "Show all pinned",
     },
     actions: { refresh: "Refresh", refreshOne: "Refresh {{provider}}", readNow: "Read now", turnOn: "Turn reading on", details: "All limits" },
     common: {
@@ -40,6 +43,7 @@ const resources = {
       show: "Show {{label}} in the bar",
       shown: "{{label}} is shown in the bar",
       inBar: "In the bar",
+      only: "Only this",
       usedBy: "Shared by {{tools}}",
       manual: "This one updates only when you ask.",
       noLimit: "This account reports no limit right now.",
@@ -52,7 +56,7 @@ const resources = {
     explain: {
       title: "How to read the bar",
       bar: "The bar starts full and empties as you use. The tick mark is where it would be if you used evenly until the reset. Green means you have margin, yellow means you are just past the mark, red means you are running too fast. The faded part is what you are missing.",
-      choose: "Tap a limit to show it in the bar. You can also right-click the row in the sidebar, or press and hold it on a phone.",
+      choose: "Tap a limit to add it to the bar, tap again to remove it. You can pin as many as you like. Right-click one, or press and hold it on a phone, to show only that one, then bring the others back whenever you want.",
     },
     state: {
       loadingTitle: "Reading usage limits",
@@ -115,7 +119,10 @@ const resources = {
       showRemaining: "Mostra quanto manca al rinnovo",
       atTime: "alle {{time}}",
       choose: "Mostra nella barra",
-      chooseHint: "La riga nella barra laterale e la pillola sopra la chat usano la stessa scelta.",
+      chooseHint: "La pillola sopra la chat mostra quello dello strumento che fa girare quella chat, oppure il primo dell'elenco.",
+      menuHint: "Tocca per aggiungere o togliere. Tasto destro, o pressione lunga sul telefono, per vedere solo quello.",
+      only: "Solo {{label}}",
+      all: "Mostra tutti i fissati",
     },
     actions: { refresh: "Aggiorna", refreshOne: "Aggiorna {{provider}}", readNow: "Leggi ora", turnOn: "Riaccendi la lettura", details: "Tutti i limiti" },
     common: {
@@ -140,6 +147,7 @@ const resources = {
       show: "Mostra {{label}} nella barra",
       shown: "{{label}} è mostrato nella barra",
       inBar: "Nella barra",
+      only: "Solo questo",
       usedBy: "Lo usano insieme {{tools}}",
       manual: "Questo si aggiorna solo quando lo chiedi.",
       noLimit: "In questo momento l'account non dichiara nessun limite.",
@@ -152,7 +160,7 @@ const resources = {
     explain: {
       title: "Come si legge la barra",
       bar: "La barra parte piena e si svuota man mano che consumi. La lineetta è dove arriverebbe consumando in modo uniforme fino al rinnovo. Verde vuol dire che hai margine, giallo che l'hai appena superata, rosso che stai correndo troppo. Il tratto sbiadito è quello che ti manca.",
-      choose: "Tocca un limite per mostrarlo nella barra. Puoi farlo anche col tasto destro sulla riga nella barra laterale, o tenendola premuta sul telefono.",
+      choose: "Tocca un limite per aggiungerlo alla barra, toccalo di nuovo per toglierlo. Puoi fissarne quanti vuoi. Col tasto destro, o tenendolo premuto sul telefono, vedi solo quello, e gli altri tornano quando vuoi.",
     },
     state: {
       loadingTitle: "Leggo i limiti di consumo",
@@ -215,7 +223,10 @@ const resources = {
       showRemaining: "Mostrar cuánto falta para la renovación",
       atTime: "a las {{time}}",
       choose: "Mostrar en la barra",
-      chooseHint: "La fila de la barra lateral y la píldora sobre el chat usan la misma elección.",
+      chooseHint: "La píldora sobre el chat muestra el de la herramienta que ejecuta ese chat, o el primero de la lista.",
+      menuHint: "Toca para añadir o quitar. Clic derecho, o mantén pulsado en el teléfono, para ver solo ese.",
+      only: "Solo {{label}}",
+      all: "Mostrar todos los fijados",
     },
     actions: { refresh: "Actualizar", refreshOne: "Actualizar {{provider}}", readNow: "Leer ahora", turnOn: "Activar la lectura", details: "Todos los límites" },
     common: {
@@ -240,6 +251,7 @@ const resources = {
       show: "Mostrar {{label}} en la barra",
       shown: "{{label}} se muestra en la barra",
       inBar: "En la barra",
+      only: "Solo este",
       usedBy: "Lo comparten {{tools}}",
       manual: "Este se actualiza solo cuando lo pides.",
       noLimit: "Ahora mismo esta cuenta no indica ningún límite.",
@@ -252,7 +264,7 @@ const resources = {
     explain: {
       title: "Cómo leer la barra",
       bar: "La barra empieza llena y se vacía a medida que consumes. La marca indica dónde estaría si consumieras de forma uniforme hasta la renovación. Verde significa que tienes margen, amarillo que acabas de pasarla, rojo que vas demasiado rápido. La parte tenue es lo que te falta.",
-      choose: "Toca un límite para mostrarlo en la barra. También puedes hacer clic derecho en la fila de la barra lateral, o mantenerla pulsada en el teléfono.",
+      choose: "Toca un límite para añadirlo a la barra y vuelve a tocarlo para quitarlo. Puedes fijar todos los que quieras. Con clic derecho, o manteniéndolo pulsado en el teléfono, ves solo ese, y los demás vuelven cuando quieras.",
     },
     state: {
       loadingTitle: "Leyendo los límites de consumo",
@@ -315,7 +327,10 @@ const resources = {
       showRemaining: "Afficher le temps avant le renouvellement",
       atTime: "à {{time}}",
       choose: "Afficher dans la barre",
-      chooseHint: "La ligne de la barre latérale et la pastille au-dessus du chat suivent le même choix.",
+      chooseHint: "La pastille au-dessus du chat montre celui de l'outil qui fait tourner ce chat, ou le premier de la liste.",
+      menuHint: "Touchez pour ajouter ou retirer. Clic droit, ou appui long sur téléphone, pour ne voir que celui-là.",
+      only: "Seulement {{label}}",
+      all: "Afficher tous les épinglés",
     },
     actions: { refresh: "Actualiser", refreshOne: "Actualiser {{provider}}", readNow: "Lire maintenant", turnOn: "Réactiver la lecture", details: "Toutes les limites" },
     common: {
@@ -340,6 +355,7 @@ const resources = {
       show: "Afficher {{label}} dans la barre",
       shown: "{{label}} est affiché dans la barre",
       inBar: "Dans la barre",
+      only: "Seulement celui-ci",
       usedBy: "Partagé par {{tools}}",
       manual: "Celui-ci ne s'actualise que sur demande.",
       noLimit: "Ce compte n'indique aucune limite pour le moment.",
@@ -352,7 +368,7 @@ const resources = {
     explain: {
       title: "Comment lire la barre",
       bar: "La barre part pleine et se vide au fil de l'utilisation. Le repère indique où elle serait avec une consommation régulière jusqu'au renouvellement. Vert signifie que vous avez de la marge, jaune que vous venez de le dépasser, rouge que vous allez trop vite. La partie estompée est ce qui vous manque.",
-      choose: "Touchez une limite pour l'afficher dans la barre. Vous pouvez aussi faire un clic droit sur la ligne de la barre latérale, ou la maintenir appuyée sur téléphone.",
+      choose: "Touchez une limite pour l'ajouter à la barre, touchez-la encore pour la retirer. Vous pouvez en épingler autant que vous voulez. Un clic droit, ou un appui long sur téléphone, n'affiche que celle-là, et les autres reviennent quand vous voulez.",
     },
     state: {
       loadingTitle: "Lecture des limites",
@@ -415,7 +431,10 @@ const resources = {
       showRemaining: "Zeit bis zur Erneuerung anzeigen",
       atTime: "um {{time}}",
       choose: "In der Leiste anzeigen",
-      chooseHint: "Die Zeile in der Seitenleiste und die Pille über dem Chat nutzen dieselbe Auswahl.",
+      chooseHint: "Die Pille über dem Chat zeigt das Limit des Werkzeugs, das diesen Chat ausführt, sonst das erste der Liste.",
+      menuHint: "Tippen zum Hinzufügen oder Entfernen. Rechtsklick, oder am Telefon lange drücken, zeigt nur dieses.",
+      only: "Nur {{label}}",
+      all: "Alle angehefteten zeigen",
     },
     actions: { refresh: "Aktualisieren", refreshOne: "{{provider}} aktualisieren", readNow: "Jetzt lesen", turnOn: "Lesen einschalten", details: "Alle Limits" },
     common: {
@@ -440,6 +459,7 @@ const resources = {
       show: "{{label}} in der Leiste anzeigen",
       shown: "{{label}} wird in der Leiste angezeigt",
       inBar: "In der Leiste",
+      only: "Nur dieses",
       usedBy: "Gemeinsam genutzt von {{tools}}",
       manual: "Dieser Wert wird nur auf Anfrage aktualisiert.",
       noLimit: "Dieses Konto meldet gerade kein Limit.",
@@ -452,7 +472,7 @@ const resources = {
     explain: {
       title: "So liest du den Balken",
       bar: "Der Balken ist am Anfang voll und leert sich beim Verbrauch. Die Markierung zeigt, wo er bei gleichmäßigem Verbrauch bis zur Erneuerung stünde. Grün heißt, du hast Spielraum, Gelb, du bist knapp darüber, Rot, du verbrauchst zu schnell. Der blasse Teil ist das, was dir fehlt.",
-      choose: "Tippe auf ein Limit, um es in der Leiste zu zeigen. Es geht auch per Rechtsklick auf die Zeile in der Seitenleiste oder durch langes Drücken am Telefon.",
+      choose: "Tippe auf ein Limit, um es in die Leiste zu nehmen, und noch einmal, um es zu entfernen. Du kannst beliebig viele anheften. Ein Rechtsklick, oder langes Drücken am Telefon, zeigt nur dieses, und die anderen kommen zurück, wann du willst.",
     },
     state: {
       loadingTitle: "Limits werden gelesen",
@@ -515,7 +535,10 @@ const resources = {
       showRemaining: "Mostrar quanto falta para a renovação",
       atTime: "às {{time}}",
       choose: "Mostrar na barra",
-      chooseHint: "A linha na barra lateral e a pílula acima do chat usam a mesma escolha.",
+      chooseHint: "A pílula acima do chat mostra o da ferramenta que roda aquele chat, ou o primeiro da lista.",
+      menuHint: "Toque para adicionar ou remover. Clique direito, ou mantenha pressionado no telefone, para ver só esse.",
+      only: "Só {{label}}",
+      all: "Mostrar todos os fixados",
     },
     actions: { refresh: "Atualizar", refreshOne: "Atualizar {{provider}}", readNow: "Ler agora", turnOn: "Ativar a leitura", details: "Todos os limites" },
     common: {
@@ -540,6 +563,7 @@ const resources = {
       show: "Mostrar {{label}} na barra",
       shown: "{{label}} aparece na barra",
       inBar: "Na barra",
+      only: "Só este",
       usedBy: "Compartilhado por {{tools}}",
       manual: "Este só atualiza quando você pede.",
       noLimit: "No momento esta conta não informa nenhum limite.",
@@ -552,7 +576,7 @@ const resources = {
     explain: {
       title: "Como ler a barra",
       bar: "A barra começa cheia e esvazia conforme você usa. A marca mostra onde ela estaria com um consumo uniforme até a renovação. Verde quer dizer que há margem, amarelo que você acabou de passar dela, vermelho que está rápido demais. A parte apagada é o que falta.",
-      choose: "Toque em um limite para mostrá-lo na barra. Também dá para clicar com o botão direito na linha da barra lateral, ou mantê-la pressionada no telefone.",
+      choose: "Toque em um limite para adicioná-lo à barra e toque de novo para remover. Você pode fixar quantos quiser. Com o botão direito, ou mantendo pressionado no telefone, você vê só esse, e os outros voltam quando quiser.",
     },
     state: {
       loadingTitle: "Lendo os limites de consumo",
@@ -615,7 +639,10 @@ const resources = {
       showRemaining: "リセットまでの時間を表示",
       atTime: "{{time}} に更新",
       choose: "バーに表示",
-      chooseHint: "サイドバーの行とチャット上のピルは同じ選択を使います。",
+      chooseHint: "チャット上のピルには、そのチャットを動かしているツールの上限、なければ一覧の先頭が表示されます。",
+      menuHint: "タップで追加または解除。右クリック、または電話では長押しで、それだけを表示します。",
+      only: "{{label}} だけ",
+      all: "固定したものをすべて表示",
     },
     actions: { refresh: "更新", refreshOne: "{{provider}} を更新", readNow: "今すぐ読み取る", turnOn: "読み取りをオンにする", details: "すべての上限" },
     common: {
@@ -640,6 +667,7 @@ const resources = {
       show: "{{label}} をバーに表示",
       shown: "{{label}} をバーに表示中",
       inBar: "バーに表示中",
+      only: "これだけ",
       usedBy: "共有しているツール {{tools}}",
       manual: "これは要求したときだけ更新されます。",
       noLimit: "このアカウントは現在、上限を示していません。",
@@ -652,7 +680,7 @@ const resources = {
     explain: {
       title: "バーの見方",
       bar: "バーは満タンから始まり、使うほど減ります。目盛りは、リセットまで均等に使った場合の位置です。緑は余裕あり、黄は目盛りを少し超えた状態、赤は使いすぎです。薄い部分は不足分です。",
-      choose: "上限をタップするとバーに表示されます。サイドバーの行を右クリック、または電話では長押しでも選べます。",
+      choose: "上限をタップするとバーに追加され、もう一度タップすると外れます。いくつでも固定できます。右クリック、または電話では長押しでそれだけを表示し、ほかはいつでも元に戻せます。",
     },
     state: {
       loadingTitle: "使用上限を読み取り中",
@@ -715,7 +743,10 @@ const resources = {
       showRemaining: "显示距重置的时间",
       atTime: "{{time}} 重置",
       choose: "在栏中显示",
-      chooseHint: "侧边栏的这一行和聊天上方的胶囊使用同一个选择。",
+      chooseHint: "聊天上方的胶囊显示运行该聊天的工具的限额，没有则显示列表中的第一个。",
+      menuHint: "点按即可添加或移除。右键点击，或在手机上长按，则只显示它。",
+      only: "只看 {{label}}",
+      all: "显示全部已固定",
     },
     actions: { refresh: "刷新", refreshOne: "刷新 {{provider}}", readNow: "立即读取", turnOn: "开启读取", details: "所有限额" },
     common: {
@@ -740,6 +771,7 @@ const resources = {
       show: "在栏中显示 {{label}}",
       shown: "{{label}} 正显示在栏中",
       inBar: "在栏中",
+      only: "只看这个",
       usedBy: "由 {{tools}} 共用",
       manual: "这一项只在你要求时更新。",
       noLimit: "该账户目前没有报告限额。",
@@ -752,7 +784,7 @@ const resources = {
     explain: {
       title: "如何看这条栏",
       bar: "栏开始时是满的，随着使用逐渐减少。刻度表示均匀使用到重置时应处的位置。绿色表示有余量，黄色表示刚超过刻度，红色表示用得太快。淡色部分是缺口。",
-      choose: "点按某个限额即可在栏中显示。也可以右键点击侧边栏的这一行，在手机上则长按。",
+      choose: "点按某个限额即可加入栏中，再点一次则移除。想固定多少个都可以。右键点击，或在手机上长按，则只显示它，其他的随时可以恢复。",
     },
     state: {
       loadingTitle: "正在读取用量限额",
@@ -815,7 +847,10 @@ const resources = {
       showRemaining: "초기화까지 남은 시간 보기",
       atTime: "{{time}}에 초기화",
       choose: "막대에 표시",
-      chooseHint: "사이드바의 줄과 채팅 위의 알약은 같은 선택을 사용합니다.",
+      chooseHint: "채팅 위의 알약은 그 채팅을 실행하는 도구의 한도를, 없으면 목록의 첫 번째를 표시합니다.",
+      menuHint: "눌러서 추가하거나 뺍니다. 마우스 오른쪽 버튼을 누르거나 휴대폰에서 길게 누르면 그것만 표시됩니다.",
+      only: "{{label}}만",
+      all: "고정한 항목 모두 표시",
     },
     actions: { refresh: "새로 고침", refreshOne: "{{provider}} 새로 고침", readNow: "지금 읽기", turnOn: "읽기 켜기", details: "모든 한도" },
     common: {
@@ -840,6 +875,7 @@ const resources = {
       show: "{{label}} 막대에 표시",
       shown: "{{label}} 막대에 표시 중",
       inBar: "막대에 표시 중",
+      only: "이것만",
       usedBy: "함께 쓰는 도구 {{tools}}",
       manual: "이 항목은 요청할 때만 업데이트됩니다.",
       noLimit: "이 계정은 지금 한도를 알려 주지 않습니다.",
@@ -852,7 +888,7 @@ const resources = {
     explain: {
       title: "막대 읽는 법",
       bar: "막대는 가득 찬 상태로 시작해 사용할수록 줄어듭니다. 눈금은 초기화까지 고르게 사용했을 때의 위치입니다. 초록은 여유가 있음, 노랑은 눈금을 막 넘음, 빨강은 너무 빠름을 뜻합니다. 흐린 부분은 모자란 양입니다.",
-      choose: "한도를 누르면 막대에 표시됩니다. 사이드바의 줄을 마우스 오른쪽 버튼으로 누르거나 휴대폰에서 길게 눌러도 됩니다.",
+      choose: "한도를 누르면 막대에 추가되고 다시 누르면 빠집니다. 원하는 만큼 고정할 수 있습니다. 마우스 오른쪽 버튼을 누르거나 휴대폰에서 길게 누르면 그것만 표시되고, 나머지는 언제든 다시 불러올 수 있습니다.",
     },
     state: {
       loadingTitle: "사용 한도를 읽는 중",
@@ -915,7 +951,10 @@ const resources = {
       showRemaining: "Показать, сколько осталось до обновления",
       atTime: "в {{time}}",
       choose: "Показать на панели",
-      chooseHint: "Строка на боковой панели и плашка над чатом используют один и тот же выбор.",
+      chooseHint: "Плашка над чатом показывает лимит инструмента, на котором работает этот чат, а если его нет, первый из списка.",
+      menuHint: "Нажмите, чтобы добавить или убрать. Правая кнопка или долгое нажатие на телефоне оставит только его.",
+      only: "Только {{label}}",
+      all: "Показать все закреплённые",
     },
     actions: { refresh: "Обновить", refreshOne: "Обновить {{provider}}", readNow: "Прочитать сейчас", turnOn: "Включить чтение", details: "Все лимиты" },
     common: {
@@ -940,6 +979,7 @@ const resources = {
       show: "Показать {{label}} на панели",
       shown: "{{label}} показан на панели",
       inBar: "На панели",
+      only: "Только этот",
       usedBy: "Общий лимит для {{tools}}",
       manual: "Обновляется только по запросу.",
       noLimit: "Сейчас этот аккаунт не сообщает о лимитах.",
@@ -952,7 +992,7 @@ const resources = {
     explain: {
       title: "Как читать полосу",
       bar: "Полоса вначале полная и убывает по мере расхода. Отметка показывает, где она была бы при равномерном расходе до обновления. Зелёный значит, что есть запас, жёлтый, что отметка только что пройдена, красный, что расход слишком быстрый. Бледная часть показывает, чего не хватает.",
-      choose: "Нажмите на лимит, чтобы показать его на панели. Можно также нажать правой кнопкой на строку боковой панели или удерживать её на телефоне.",
+      choose: "Нажмите на лимит, чтобы добавить его на панель, и ещё раз, чтобы убрать. Закрепить можно сколько угодно. Правая кнопка или долгое нажатие на телефоне оставит только его, а остальные можно вернуть в любой момент.",
     },
     state: {
       loadingTitle: "Читаю лимиты",
@@ -1015,7 +1055,10 @@ const resources = {
       showRemaining: "Tijd tot vernieuwing tonen",
       atTime: "om {{time}}",
       choose: "In de balk tonen",
-      chooseHint: "De rij in de zijbalk en de pil boven de chat gebruiken dezelfde keuze.",
+      chooseHint: "De pil boven de chat toont die van het hulpmiddel dat de chat uitvoert, of anders de eerste van de lijst.",
+      menuHint: "Tik om toe te voegen of weg te halen. Rechtsklik, of houd ingedrukt op een telefoon, om alleen die te zien.",
+      only: "Alleen {{label}}",
+      all: "Alle vastgezette tonen",
     },
     actions: { refresh: "Vernieuwen", refreshOne: "{{provider}} vernieuwen", readNow: "Nu lezen", turnOn: "Lezen inschakelen", details: "Alle limieten" },
     common: {
@@ -1040,6 +1083,7 @@ const resources = {
       show: "{{label}} in de balk tonen",
       shown: "{{label}} staat in de balk",
       inBar: "In de balk",
+      only: "Alleen deze",
       usedBy: "Gedeeld door {{tools}}",
       manual: "Deze wordt alleen op verzoek bijgewerkt.",
       noLimit: "Dit account meldt nu geen limiet.",
@@ -1052,7 +1096,7 @@ const resources = {
     explain: {
       title: "Zo lees je de balk",
       bar: "De balk begint vol en loopt leeg terwijl je verbruikt. Het streepje staat waar hij zou zijn bij gelijkmatig verbruik tot de vernieuwing. Groen betekent dat je ruimte hebt, geel dat je er net voorbij bent, rood dat je te snel gaat. Het vage deel is wat je tekortkomt.",
-      choose: "Tik op een limiet om die in de balk te tonen. Rechtsklikken op de rij in de zijbalk kan ook, of ingedrukt houden op een telefoon.",
+      choose: "Tik op een limiet om die aan de balk toe te voegen en nog eens om hem weg te halen. Je kunt er zoveel vastzetten als je wilt. Met rechtsklikken, of ingedrukt houden op een telefoon, zie je alleen die, en de andere haal je terug wanneer je wilt.",
     },
     state: {
       loadingTitle: "Limieten worden gelezen",
@@ -1115,7 +1159,10 @@ const resources = {
       showRemaining: "Pokaż czas do odnowienia",
       atTime: "o {{time}}",
       choose: "Pokaż na pasku",
-      chooseHint: "Wiersz na pasku bocznym i pigułka nad czatem korzystają z tego samego wyboru.",
+      chooseHint: "Pigułka nad czatem pokazuje limit narzędzia, które obsługuje ten czat, a jeśli go nie ma, pierwszy z listy.",
+      menuHint: "Dotknij, aby dodać lub usunąć. Prawy przycisk albo przytrzymanie na telefonie pokaże tylko ten.",
+      only: "Tylko {{label}}",
+      all: "Pokaż wszystkie przypięte",
     },
     actions: { refresh: "Odśwież", refreshOne: "Odśwież {{provider}}", readNow: "Odczytaj teraz", turnOn: "Włącz odczyt", details: "Wszystkie limity" },
     common: {
@@ -1140,6 +1187,7 @@ const resources = {
       show: "Pokaż {{label}} na pasku",
       shown: "{{label}} widać na pasku",
       inBar: "Na pasku",
+      only: "Tylko ten",
       usedBy: "Wspólny limit dla {{tools}}",
       manual: "Aktualizuje się tylko na żądanie.",
       noLimit: "To konto nie podaje teraz żadnego limitu.",
@@ -1152,7 +1200,7 @@ const resources = {
     explain: {
       title: "Jak czytać pasek",
       bar: "Pasek zaczyna pełny i opróżnia się w miarę użycia. Kreska pokazuje, gdzie byłby przy równym zużyciu do odnowienia. Zielony oznacza zapas, żółty, że kreska została właśnie przekroczona, czerwony, że zużycie jest za szybkie. Wyblakła część to brakująca ilość.",
-      choose: "Dotknij limitu, aby pokazać go na pasku. Możesz też kliknąć prawym przyciskiem wiersz na pasku bocznym albo przytrzymać go na telefonie.",
+      choose: "Dotknij limitu, aby dodać go do paska, i jeszcze raz, aby go usunąć. Możesz przypiąć ich dowolnie wiele. Prawy przycisk albo przytrzymanie na telefonie pokaże tylko ten, a pozostałe przywrócisz, kiedy zechcesz.",
     },
     state: {
       loadingTitle: "Odczytuję limity",
@@ -1215,7 +1263,10 @@ const resources = {
       showRemaining: "Yenilenmeye kalan süreyi göster",
       atTime: "saat {{time}}",
       choose: "Çubukta göster",
-      chooseHint: "Kenar çubuğundaki satır ve sohbetin üstündeki hap aynı seçimi kullanır.",
+      chooseHint: "Sohbetin üstündeki hap, o sohbeti çalıştıran aracın sınırını, yoksa listedeki ilkini gösterir.",
+      menuHint: "Eklemek ya da çıkarmak için dokun. Yalnızca onu görmek için sağ tıkla ya da telefonda basılı tut.",
+      only: "Yalnızca {{label}}",
+      all: "Sabitlenenlerin hepsini göster",
     },
     actions: { refresh: "Yenile", refreshOne: "{{provider}} için yenile", readNow: "Şimdi oku", turnOn: "Okumayı aç", details: "Tüm sınırlar" },
     common: {
@@ -1240,6 +1291,7 @@ const resources = {
       show: "{{label}} çubukta gösterilsin",
       shown: "{{label}} çubukta gösteriliyor",
       inBar: "Çubukta",
+      only: "Yalnızca bu",
       usedBy: "Birlikte kullananlar {{tools}}",
       manual: "Bu yalnızca sen isteyince güncellenir.",
       noLimit: "Bu hesap şu anda bir sınır bildirmiyor.",
@@ -1252,7 +1304,7 @@ const resources = {
     explain: {
       title: "Çubuk nasıl okunur",
       bar: "Çubuk dolu başlar ve kullandıkça boşalır. Çizgi, yenilenmeye kadar eşit kullansaydın çubuğun nerede olacağını gösterir. Yeşil payın olduğunu, sarı çizgiyi yeni geçtiğini, kırmızı fazla hızlı gittiğini anlatır. Soluk kısım eksik kalan miktardır.",
-      choose: "Çubukta göstermek için bir sınıra dokun. Kenar çubuğundaki satıra sağ tıklayabilir ya da telefonda basılı tutabilirsin.",
+      choose: "Çubuğa eklemek için bir sınıra dokun, çıkarmak için yeniden dokun. İstediğin kadar sabitleyebilirsin. Sağ tıklayınca ya da telefonda basılı tutunca yalnızca onu görürsün, diğerleri istediğin zaman geri gelir.",
     },
     state: {
       loadingTitle: "Kullanım sınırları okunuyor",

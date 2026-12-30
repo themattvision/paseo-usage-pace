@@ -10,7 +10,7 @@ import type { PluginText } from "@getpaseo/plugin";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { Platform, View } from "react-native";
 import { meshColors } from "../shared/pace";
-import { pickChoice, readWindow } from "../shared/summary";
+import { choiceForAgent, readWindow, viewOf, type Choice } from "../shared/summary";
 import { paintReportRpc, ritmoConfigGetRpc, ritmoUsageRpc } from "../shared/contract";
 import { localeOf, messages } from "./i18n";
 import { Logo } from "./icone";
@@ -21,8 +21,8 @@ import { shortValue } from "./testi";
 import { onRitmoChange } from "./useRitmo";
 import { paintPill, PILL_TEXT } from "./web";
 
-// Pillola sopra il box della chat di ogni agente: "63% 3d 4h" (rimanente e tempo al rinnovo della finestra
-// scelta nella schermata, la stessa della riga in fondo alla sidebar). Al tocco apre la vista completa
+// Pillola sopra il box della chat di ogni agente: "63% 3d 4h" (rimanente e tempo al rinnovo). Fra i limiti fissati
+// mostra quello dello strumento che fa girare la chat, altrimenti il primo; in "solo questo" sempre quello. Al tocco apre la vista completa
 // in un Modal, che sui telefoni Paseo mostra come bottom sheet.
 // Pillole imperative (addComposerPill) perché l'app 0.18.2 non ha addComposerPillItem:
 // una registrazione per agente, seguendo l'elenco agenti come l'esempio local-plugin.
@@ -32,8 +32,9 @@ import { paintPill, PILL_TEXT } from "./web";
 const REFRESH_MS = 60_000;
 const PILL_ID = "usage-left";
 
-type PillState = { iconSvg: string | null; color: string | null; openAgentId: string | null };
-let state: PillState = { iconSvg: null, color: null, openAgentId: null };
+type Look = { iconSvg: string | null; color: string | null };
+type PillState = { looks: ReadonlyMap<string, Look>; openAgentId: string | null };
+let state: PillState = { looks: new Map(), openAgentId: null };
 const listeners = new Set<() => void>();
 function setState(patch: Partial<PillState>) {
   state = { ...state, ...patch };
@@ -107,8 +108,9 @@ function useNativeFrame(anchor: RefObject<View | null>, color: string | null): P
 
 function PillIcon(props: PluginButtonIconProps) {
   const { t } = useTranslation(messages);
-  const { iconSvg, color, openAgentId } = useSyncExternalStore(subscribe, getState, getState);
+  const { looks, openAgentId } = useSyncExternalStore(subscribe, getState, getState);
   const agentId = props.context === "agent" ? props.agentId : null;
+  const { iconSvg, color } = (agentId ? looks.get(agentId) : null) ?? { iconSvg: null, color: null };
   return (
     <>
       <PaceIcon color={color} iconSvg={iconSvg} size={props.size} fallback={props.color} />
@@ -131,44 +133,60 @@ export function contributeComposerPill(client: PluginClientContext): () => void 
   // App più vecchie senza pillole: niente pillola, il resto del plugin continua a funzionare.
   if (typeof client.addComposerPill !== "function") return () => {};
 
-  const pills = new Map<string, PluginButtonRegistration<PluginText>>();
+  const pills = new Map<string, { button: PluginButtonRegistration<PluginText>; provider: string }>();
   const lifetime = new AbortController();
   let stopped = false;
-  let label: PluginText = "…";
+  let shown: Choice[] = [];
+  let status: "loading" | "ok" | "off" = "loading";
 
-  const register = (agent: { id: string; workspaceId?: string | null }) => {
+  /** Etichetta e aspetto della pillola di una chat, dagli ultimi dati letti. */
+  const draw = (provider: string): { label: PluginText; look: Look } => {
+    const now = Date.now();
+    const choice = choiceForAgent(shown, provider);
+    const short = choice && status === "ok" ? shortValue(choice, now, localeOf(client.i18n.locale)) : null;
+    const reading = choice?.kind === "window" ? readWindow(choice.window, now) : null;
+    return {
+      label: status === "loading" ? "…" : short ? `${short.value} ${short.note}`.trim() : messages.message(status === "off" ? "short.usage_off" : "common.noData"),
+      // L'etichetta della pillola la colora l'app: il colore va nel fondo. Senza dati nessun colore.
+      look: { iconSvg: choice?.provider.iconSvg ?? null, color: short ? (reading?.color ?? null) : null },
+    };
+  };
+
+  const register = (agent: { id: string; provider: string; workspaceId?: string | null }) => {
     if (stopped || !agent.workspaceId || pills.has(agent.id)) return;
     const agentId = agent.id;
+    const { label, look } = draw(agent.provider);
     const button: PluginButton<PluginText> = {
       title: messages.message("footer.title"),
       icon: PillIcon,
       label,
       behavior: { kind: "action", onPress: () => setState({ openAgentId: agentId }) },
     };
-    pills.set(agentId, client.addComposerPill({ id: PILL_ID, workspaceId: agent.workspaceId, agentId, button }));
+    setState({ looks: new Map(state.looks).set(agentId, look) });
+    pills.set(agentId, { button: client.addComposerPill({ id: PILL_ID, workspaceId: agent.workspaceId, agentId, button }), provider: agent.provider });
   };
   const unregister = (agentId: string) => {
-    pills.get(agentId)?.remove();
+    pills.get(agentId)?.button.remove();
     pills.delete(agentId);
   };
 
   const refresh = async () => {
     try {
       const [usage, config] = await Promise.all([client.rpc(ritmoUsageRpc, {}), client.rpc(ritmoConfigGetRpc, {})]);
-      const now = Date.now();
-      const choice = pickChoice(usage.providers, config.config);
-      const off = usage.error?.code === "usage_off";
-      const short = choice && !off ? shortValue(choice, now, localeOf(client.i18n.locale)) : null;
-      label = short ? `${short.value} ${short.note}`.trim() : messages.message(off ? "short.usage_off" : "common.noData");
-      // L'etichetta della pillola la colora l'app: il colore va nel fondo. Senza dati nessun colore.
-      const reading = choice?.kind === "window" ? readWindow(choice.window, now) : null;
-      setState({ iconSvg: choice?.provider.iconSvg ?? null, color: short ? (reading?.color ?? null) : null });
+      shown = viewOf(usage.providers, config.config).shown;
+      status = usage.error?.code === "usage_off" ? "off" : "ok";
     } catch {
       // Lettura fallita: resta l'ultima etichetta buona, si riprova al giro dopo.
       return;
     }
     if (stopped) return;
-    for (const pill of pills.values()) pill.update({ label });
+    const looks = new Map<string, Look>();
+    for (const [agentId, pill] of pills) {
+      const { label, look } = draw(pill.provider);
+      looks.set(agentId, look);
+      pill.button.update({ label });
+    }
+    setState({ looks });
   };
 
   void refresh();
@@ -180,7 +198,7 @@ export function contributeComposerPill(client: PluginClientContext): () => void 
     .then(({ subscription }) => {
       subscription.subscribe({
         snapshot: ({ entries }) => {
-          for (const pill of pills.values()) pill.remove();
+          for (const pill of pills.values()) pill.button.remove();
           pills.clear();
           for (const { agent } of entries) register(agent);
         },
@@ -202,7 +220,7 @@ export function contributeComposerPill(client: PluginClientContext): () => void 
     clearInterval(timer);
     stopListening();
     lifetime.abort();
-    for (const pill of pills.values()) pill.remove();
+    for (const pill of pills.values()) pill.button.remove();
     pills.clear();
     setState({ openAgentId: null });
   };

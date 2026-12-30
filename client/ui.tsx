@@ -1,7 +1,9 @@
 import type { PluginScreenProps } from "@getpaseo/plugin/client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { sameChoice, type Choice } from "../shared/summary";
 import { Icona, type Forma } from "./icone";
+import { onRightClick } from "./web";
 
 // I mattoni della pagina e del menu. Misure solo dalla scala 4/8/12/16/24/32.
 export type Theme = PluginScreenProps["theme"];
@@ -60,10 +62,44 @@ export function Appare({ children, ritardo = 0, style }: { children: ReactNode; 
   );
 }
 
+/** Il tasto destro sul computer: si mette il ref sull'elemento. Sul telefono fa lo stesso onLongPress. */
+export function useTastoDestro(azione: (() => void) | undefined) {
+  const nodo = useRef<View>(null);
+  const ultima = useRef(azione);
+  ultima.current = azione;
+  const attivo = azione !== undefined;
+  useEffect(() => (attivo ? onRightClick(nodo.current, () => ultima.current?.()) : undefined), [attivo]);
+  return nodo;
+}
+
+const USCITA_MS = 450; // il tempo della molla
+
+/** Chi non e' piu' fra i mostrati resta montato, chiuso, finche' la sua uscita e' finita. `nuovo` e' chi entra dopo. */
+export function useUscite(mostrati: readonly Choice[]): { choice: Choice; aperto: boolean; nuovo: boolean }[] {
+  const prima = useRef<readonly Choice[]>([]);
+  const [, ridisegna] = useState(0);
+  const lista = [...mostrati];
+  prima.current.forEach((choice, posto) => {
+    if (!lista.some((altro) => sameChoice(altro, choice))) lista.splice(posto, 0, choice);
+  });
+  const chiave = mostrati.map(({ provider, id }) => `${provider.id} ${id}`).join();
+  const nuovo = prima.current.length > 0;
+  useEffect(() => {
+    prima.current = lista;
+    const fine = setTimeout(() => {
+      prima.current = mostrati;
+      ridisegna((giro) => giro + 1);
+    }, USCITA_MS);
+    return () => clearTimeout(fine);
+    // Solo quando cambia chi si vede: a ogni lettura nuova i numeri cambiano, le righe no.
+  }, [chiave]);
+  return lista.map((choice) => ({ choice, aperto: mostrati.some((altro) => sameChoice(altro, choice)), nuovo }));
+}
+
 /** Si apre e si chiude con la stessa molla: il contenuto resta montato, cosi' anche l'uscita si vede. */
-export function Piega({ aperto, children }: { aperto: boolean; children: ReactNode }) {
-  const [alto, setAlto] = useState(0);
-  const valore = useMolla(aperto ? 1 : 0);
+export function Piega({ aperto, nuovo = false, stima = 0, children }: { aperto: boolean; nuovo?: boolean; stima?: number; children: ReactNode }) {
+  const [alto, setAlto] = useState(stima);
+  const valore = useMolla(aperto ? 1 : 0, aperto && !nuovo ? 1 : 0);
   return (
     <Animated.View
       accessibilityElementsHidden={!aperto}

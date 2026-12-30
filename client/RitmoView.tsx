@@ -8,11 +8,11 @@ import { AccountCard, resetLine, Ritmo } from "./AccountCard";
 import { Icona, Logo, type Forma } from "./icone";
 import { PaceBar } from "./PaceBar";
 import { choiceName, plainAmount, useTesti } from "./testi";
-import { Appare, Etichetta, noOutline, Piega, Pulsante, Scheda, squircle, text, useMolla, type Theme } from "./ui";
+import { Appare, Etichetta, noOutline, Piega, Pulsante, Scheda, squircle, text, useMolla, useTastoDestro, useUscite, type Theme } from "./ui";
 import { useRitmo, useRitmoRefresh } from "./useRitmo";
 
-// Pagina completa: in alto il limite scelto in grande, sotto una scheda per ogni account con tutti i suoi limiti
-// e saldi, poi gli strumenti attivi che un limite non ce l'hanno. Toccare un limite lo mostra nella riga.
+// Pagina completa: in alto i limiti fissati in grande, sotto una scheda per ogni account con tutti i suoi limiti
+// e saldi, poi gli strumenti attivi che un limite non ce l'hanno. Toccare un limite lo fissa nella barra o lo toglie.
 // Tutto il testo viene dalle traduzioni (client/i18n.ts). Il server manda solo codici.
 type Props = Pick<PluginScreenProps, "theme" | "layout">;
 
@@ -44,24 +44,24 @@ function Avviso({ theme, icon, title, children, action }: { theme: Theme; icon?:
   );
 }
 
-function Protagonista({ choice, theme, now, compact }: { choice: Choice; theme: Theme; now: number; compact: boolean }) {
+/** Un limite fissato, in grande. Se ce n'e' piu' d'uno ha il pulsante per vedere solo lui. */
+function Protagonista({ choice, theme, now, onOnly }: { choice: Choice; theme: Theme; now: number; onOnly?: () => void }) {
   const { t, locale } = useTesti();
   const reading = choice.kind === "window" ? readWindow(choice.window, now) : readBalance(choice.balance);
   const number = choice.kind === "balance" ? plainAmount(choice.balance, locale) : reading.remainingPct === null ? null : `${Math.round(reading.remainingPct)}%`;
   const reset = resetLine(choice, reading, t, locale, now);
+  const nodo = useTastoDestro(onOnly);
   return (
-    <Scheda theme={theme} radius={32} style={{ padding: compact ? 24 : 32, gap: 24 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+    <View ref={nodo} style={{ paddingVertical: 16, gap: 12 }}>
+      <View style={{ minHeight: 40, flexDirection: "row", alignItems: "center", gap: 12 }}>
         <Logo svg={choice.provider.iconSvg} size={24} color={theme.colors.foreground} />
         <Text numberOfLines={2} style={[text.title, { flex: 1, color: theme.colors.foreground }]}>
           {choice.provider.name}
           <Text style={{ color: theme.colors.foregroundMuted, fontWeight: "500" }}>{`  ${choiceName(choice, t)}`}</Text>
         </Text>
-        <Etichetta theme={theme} icon="pin">
-          {t("card.inBar")}
-        </Etichetta>
+        {onOnly ? <Pulsante theme={theme} label={t("card.only")} onPress={onOnly} /> : null}
       </View>
-      <Text style={{ color: number ? theme.colors.foreground : theme.colors.foregroundMuted, fontSize: number ? 56 : 32, lineHeight: number ? 60 : 40, fontWeight: "700", letterSpacing: -1.5, fontVariant: ["tabular-nums"] }}>
+      <Text style={{ color: number ? theme.colors.foreground : theme.colors.foregroundMuted, fontSize: number ? 48 : 24, lineHeight: number ? 52 : 32, fontWeight: "700", letterSpacing: -1, fontVariant: ["tabular-nums"] }}>
         {number ?? t("common.noData")}
       </Text>
       {choice.kind === "window" || reading.color ? (
@@ -75,6 +75,27 @@ function Protagonista({ choice, theme, now, compact }: { choice: Choice; theme: 
           {reset ? <Text style={[text.small, { color: theme.colors.foregroundMuted }]}>{reset}</Text> : null}
         </View>
       ) : null}
+    </View>
+  );
+}
+
+/** Quello che si vede nella barra, nello stesso ordine. */
+function NellaBarra({ shown, solo, only, showAll, theme, now, compact }: { shown: readonly Choice[]; solo: boolean; only(choice: Choice): void; showAll(): void; theme: Theme; now: number; compact: boolean }) {
+  const { t } = useTesti();
+  const righe = useUscite(shown);
+  return (
+    <Scheda theme={theme} radius={32} style={{ paddingHorizontal: compact ? 24 : 32, paddingTop: compact ? 16 : 24, paddingBottom: compact ? 8 : 16 }}>
+      <View style={{ minHeight: 40, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <Etichetta theme={theme} icon="pin">
+          {t("card.inBar")}
+        </Etichetta>
+        {solo ? <Pulsante theme={theme} label={t("footer.all")} onPress={showAll} /> : null}
+      </View>
+      {righe.map(({ choice, aperto, nuovo }) => (
+        <Piega key={`${choice.provider.id} ${choice.id}`} aperto={aperto} nuovo={nuovo}>
+          <Protagonista choice={choice} theme={theme} now={now} {...(shown.length > 1 ? { onOnly: () => only(choice) } : {})} />
+        </Piega>
+      ))}
     </Scheda>
   );
 }
@@ -144,7 +165,7 @@ function inColonne(providers: readonly ProviderUsage[], colonne: number): Provid
 
 export function RitmoView({ theme, layout, embedded = false }: Props & { embedded?: boolean }) {
   const { t } = useTesti();
-  const { usage, pending, unreachable, choice, choose, configError, now } = useRitmo();
+  const { usage, pending, unreachable, shown, solo, toggle, only, showAll, configError, now } = useRitmo();
   const { refresh, refreshIfOld, refreshing, enable, enabling } = useRitmoRefresh();
   const [width, setWidth] = useState(0);
 
@@ -210,9 +231,9 @@ export function RitmoView({ theme, layout, embedded = false }: Props & { embedde
       )}
       {avviso ? <Appare key={code ?? (unreachable ? "host" : "vuoto")}>{avviso}</Appare> : null}
       {configError ? <Text style={[text.small, { color: theme.colors.statusDanger }]}>{t(`config.${configError}`)}</Text> : null}
-      {choice ? (
+      {shown.length > 0 ? (
         <Appare>
-          <Protagonista choice={choice} theme={theme} now={now} compact={layout.compact || embedded} />
+          <NellaBarra shown={shown} solo={solo} only={only} showAll={showAll} theme={theme} now={now} compact={layout.compact || embedded} />
         </Appare>
       ) : null}
       {width > 0 && providers.length > 0 ? (
@@ -223,8 +244,9 @@ export function RitmoView({ theme, layout, embedded = false }: Props & { embedde
                 <Appare key={provider.id} ritardo={(riga * 2 + colonna + 1) * STAGGER_MS}>
                   <AccountCard
                     provider={provider}
-                    selectedId={choice?.provider.id === provider.id ? choice.id : null}
-                    onSelect={choose}
+                    shown={shown}
+                    onSelect={toggle}
+                    onOnly={only}
                     onRefresh={() => refresh(provider.id)}
                     refreshing={refreshing}
                     showAccount={families.filter((family) => family === familyOf(provider.id)).length > 1}

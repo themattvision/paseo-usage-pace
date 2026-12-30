@@ -1,11 +1,11 @@
 import { Pressable, Text, View } from "react-native";
 import type { ProviderProblem, ProviderUsage } from "../shared/contract";
 import { formatRemaining } from "../shared/pace";
-import { choicesOf, readBalance, readWindow, type Choice, type Reading } from "../shared/summary";
+import { choicesOf, includesChoice, readBalance, readWindow, type Choice, type Reading } from "../shared/summary";
 import { Icona, Logo } from "./icone";
 import { PaceBar } from "./PaceBar";
 import { amountOf, choiceName, clockOf, useTesti, type T } from "./testi";
-import { Etichetta, noOutline, Pulsante, PulsanteIcona, Scheda, squircle, text, type Theme } from "./ui";
+import { Etichetta, noOutline, Pulsante, PulsanteIcona, Scheda, squircle, text, useTastoDestro, type Theme } from "./ui";
 
 /** Il ritmo in una frase, con un pallino del colore della barra. */
 // Fino a tre punti di scarto e' in pari: dire "oltre il ritmo" con il pallino ancora verde si contraddice.
@@ -40,8 +40,8 @@ export function resetLine(choice: Choice, reading: Reading, t: T, locale: string
   return resetsAt ? t("card.resetIn", { remaining: formatRemaining(resetsAt, now), clock: clockOf(resetsAt, locale, now) }) : t("card.resetUnknown");
 }
 
-/** Un limite o un saldo. Toccarlo lo mostra nella riga in fondo e nella pillola. */
-function Limite({ choice, selected, onSelect, theme, now }: { choice: Choice; selected: boolean; onSelect(): void; theme: Theme; now: number }) {
+/** Un limite o un saldo. Toccarlo lo fissa o lo toglie, col tasto destro o tenendolo premuto si vede solo lui. */
+function Limite({ choice, selected, onSelect, onOnly, theme, now }: { choice: Choice; selected: boolean; onSelect(): void; onOnly(): void; theme: Theme; now: number }) {
   const { t, locale } = useTesti();
   const reading = choice.kind === "window" ? readWindow(choice.window, now) : readBalance(choice.balance);
   const name = choiceName(choice, t);
@@ -52,12 +52,15 @@ function Limite({ choice, selected, onSelect, theme, now }: { choice: Choice; se
         ? t("common.noData")
         : t("common.remaining", { percent: Math.round(reading.remainingPct) });
   const reset = resetLine(choice, reading, t, locale, now);
+  const nodo = useTastoDestro(onOnly);
   return (
     <Pressable
-      accessibilityRole="radio"
+      ref={nodo}
+      accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
       accessibilityLabel={`${name}, ${value}. ${t(selected ? "card.shown" : "card.show", { label: name })}`}
       onPress={onSelect}
+      onLongPress={onOnly}
       style={(stato) => {
         const sopra = stato.pressed || (stato as { hovered?: boolean }).hovered || (stato as { focused?: boolean }).focused;
         return [{ padding: 12, gap: 8, backgroundColor: selected || sopra ? theme.colors.surface2 : "transparent" }, squircle(16), noOutline];
@@ -97,8 +100,9 @@ const LIVE_MS = 10 * 60 * 1000;
 
 export function AccountCard({
   provider,
-  selectedId,
+  shown,
   onSelect,
+  onOnly,
   onRefresh,
   refreshing,
   showAccount,
@@ -106,8 +110,9 @@ export function AccountCard({
   now,
 }: {
   provider: ProviderUsage;
-  selectedId: string | null;
+  shown: readonly Choice[];
   onSelect(choice: Choice): void;
+  onOnly(choice: Choice): void;
   onRefresh(): void;
   refreshing: boolean;
   showAccount: boolean;
@@ -156,9 +161,9 @@ export function AccountCard({
       ) : choices.length === 0 ? (
         <Text style={[muted, { paddingHorizontal: 12, paddingVertical: 8 }]}>{t("card.noLimit")}</Text>
       ) : null}
-      <View accessibilityRole="radiogroup" style={{ gap: 4 }}>
+      <View style={{ gap: 4 }}>
         {choices.map((choice) => (
-          <Limite key={choice.id} choice={choice} selected={selectedId === choice.id} onSelect={() => onSelect(choice)} theme={theme} now={now} />
+          <Limite key={choice.id} choice={choice} selected={includesChoice(shown, choice)} onSelect={() => onSelect(choice)} onOnly={() => onOnly(choice)} theme={theme} now={now} />
         ))}
       </View>
       {old || provider.tools.length > 1 ? (
